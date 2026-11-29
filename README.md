@@ -84,6 +84,7 @@ public/uploads/    uploaded images (gitignored)
 | --- | --- |
 | `ADMIN_PASSWORD` | Admin password until one is set from Settings. There is no default: with neither, nobody can sign in |
 | `SMS_DAILY_LIMIT` | Optional: most SMS sent per day (default 200) |
+| `CRON_SECRET` | Authorises the daily reminder and backup crons |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (production storage) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob (image uploads) |
 | `SMS4FREE_KEY`, `SMS4FREE_USER`, `SMS4FREE_PASS`, `SMS4FREE_SENDER` | Customer SMS |
