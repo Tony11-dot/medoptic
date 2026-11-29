@@ -6,7 +6,7 @@ import { ImageBlock } from "@/components/ui/ImageBlock";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
-import { IMAGE_EXTENSIONS } from "@/lib/images";
+import { IMAGE_EXTENSIONS, IMAGE_TYPES } from "@/lib/images";
 
 // Uploads an image and reports the resulting URL. In production it goes straight
 // from the browser to Vercel Blob (so large photos work); locally it falls back
@@ -70,7 +70,7 @@ export function ImageUpload({
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_TYPES.join(",")}
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];

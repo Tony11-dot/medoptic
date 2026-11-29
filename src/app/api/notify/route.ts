@@ -3,8 +3,9 @@ import { adminRoute, readJson } from "@/lib/api";
 import { notifyCustomer } from "@/lib/notify";
 
 // GET — config diagnostic (presence only, no secret values) so we can verify the
-// notification env vars are actually set in this deployment.
-export async function GET() {
+// notification env vars are actually set in this deployment. Admin only: it
+// tells an outsider which providers are wired up.
+export const GET = adminRoute(async () => {
   return Response.json({
     sms4freeKey: !!process.env.SMS4FREE_KEY,
     sms4freeUser: !!process.env.SMS4FREE_USER,
@@ -13,7 +14,7 @@ export async function GET() {
     gmailUser: !!process.env.GMAIL_USER,
     gmailAppPassword: !!process.env.GMAIL_APP_PASSWORD,
   });
-}
+});
 
 // POST — manually (re)send the notification for an appointment (admin only).
 // Body: { appointmentId: string }
