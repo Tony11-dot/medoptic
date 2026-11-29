@@ -13,12 +13,10 @@ export const BUSINESS = {
   email: process.env.MEDOPTIC_EMAIL ?? "Medoptic24@gmail.com",
 };
 
-// Inboxes that get a heads-up on every appointment event (new booking, cancel,
+// Inbox(es) that get a heads-up on every appointment event (new booking, cancel,
 // reschedule, decline). Follows the business inbox unless a dedicated alerts
 // address is configured via MEDOPTIC_ADMIN_EMAIL (comma-separated for more
-// than one) — and always includes Samer's inbox regardless of that config, so
-// removing/changing the env var can never silently drop him from the loop.
-const SAMER_EMAIL = "samernasser24@gmail.com";
+// than one).
 function dedupeEmails(emails: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -30,10 +28,8 @@ function dedupeEmails(emails: string[]): string[] {
   }
   return out;
 }
-const ADMIN_EMAIL = dedupeEmails([
-  ...(process.env.MEDOPTIC_ADMIN_EMAIL ?? BUSINESS.email).split(","),
-  SAMER_EMAIL,
-]).join(", ");
+const ADMIN_EMAIL =
+  dedupeEmails((process.env.MEDOPTIC_ADMIN_EMAIL ?? "").split(",")).join(", ") || BUSINESS.email;
 
 interface NotifyResult {
   ok: boolean;
