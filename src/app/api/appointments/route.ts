@@ -31,7 +31,7 @@ class TooManyBookingsError extends Error {}
 // the site's hour grid; the server re-checks it against the opening hours and
 // existing bookings, so a stale or forged slot can never double-book.
 export async function POST(request: Request) {
-  if (!rateLimit(`book:${clientIp(request)}`, MAX_BOOKINGS_PER_IP_WINDOW, 10 * 60_000)) {
+  if (!(await rateLimit(`book:${clientIp(request)}`, MAX_BOOKINGS_PER_IP_WINDOW, 10 * 60))) {
     return Response.json({ error: "Too many requests" }, { status: 429 });
   }
 

@@ -1,5 +1,5 @@
 import { getAppointments, updateAppointments } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { isAuthed } from "@/lib/authCookie";
 import { unauthorized } from "@/lib/api";
 import { isUpcoming } from "@/lib/appointments";
 import { notifyReminder } from "@/lib/notify";

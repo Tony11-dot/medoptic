@@ -82,8 +82,8 @@ public/uploads/    uploaded images (gitignored)
 ## Environment variables
 | Var | Purpose |
 | --- | --- |
-| `ADMIN_PASSWORD` | Admin password until one is set from Settings |
-| `ADMIN_TOKEN` | Session cookie value — set a long random string |
+| `ADMIN_PASSWORD` | Admin password until one is set from Settings. There is no default: with neither, nobody can sign in |
+| `SMS_DAILY_LIMIT` | Optional: most SMS sent per day (default 200) |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (production storage) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob (image uploads) |
 | `SMS4FREE_KEY`, `SMS4FREE_USER`, `SMS4FREE_PASS`, `SMS4FREE_SENDER` | Customer SMS |

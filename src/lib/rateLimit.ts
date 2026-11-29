@@ -1,31 +1,32 @@
-// Minimal in-memory sliding-window rate limiter for the public endpoints.
-// Per-instance only (serverless instances don't share it), but combined with
-// the per-phone booking cap it raises the abuse bar from "trivial loop" to
-// "distributed effort" without adding infrastructure to a small shop site.
+// Rate limits kept in Redis, so they hold across serverless instances (an
+// in-memory counter resets with every cold start and is per instance).
+// Fixed windows: the first hit starts a window of `windowSec`, and the counter
+// disappears when it ends.
 import "server-only";
+import { kv } from "./redis";
 
-const buckets = new Map<string, number[]>();
+const key = (name: string) => `rl:${name}`;
 
-/** True when the caller identified by `key` is still within `limit` hits per `windowMs`. */
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
+/** Count one hit on `name` and return the total in the current window. */
+export async function countHit(name: string, windowSec: number): Promise<number> {
+  const store = await kv();
+  const n = await store.incr(key(name));
+  await store.expireIfNone(key(name), windowSec);
+  return n;
+}
 
-  // Opportunistic cleanup so the map can't grow without bound under an
-  // IP-rotating flood.
-  if (buckets.size > 5000) {
-    for (const [k, hits] of buckets) {
-      if (hits.length === 0 || now - hits[hits.length - 1] > windowMs) buckets.delete(k);
-    }
-  }
+/** Hits so far in the current window, without counting one. */
+export async function hitsSoFar(name: string): Promise<number> {
+  return Number((await (await kv()).get<number>(key(name))) ?? 0);
+}
 
-  const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) {
-    buckets.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  buckets.set(key, hits);
-  return true;
+export async function clearHits(name: string): Promise<void> {
+  await (await kv()).del(key(name));
+}
+
+/** Count one hit; true while the caller is still within `limit` per window. */
+export async function rateLimit(name: string, limit: number, windowSec: number): Promise<boolean> {
+  return (await countHit(name, windowSec)) <= limit;
 }
 
 /** Best-effort caller identity behind Vercel/proxies. */

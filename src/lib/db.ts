@@ -6,20 +6,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { ActivityLogEntry, AdminSettings, Appointment, BookingSettings, Patient, Product, Service, SiteContent, VacationRange } from "./types";
 import { seedAppointments, seedProducts, seedServices, seedContent, seedBookingSettings, seedVacations } from "./seed";
-
-const useRedis = !!process.env.KV_REST_API_URL && !!process.env.KV_REST_API_TOKEN;
-
-type RedisClient = import("@upstash/redis").Redis;
-let _redis: RedisClient | null = null;
-async function redis(): Promise<RedisClient> {
-  if (_redis) return _redis;
-  const { Redis } = await import("@upstash/redis");
-  _redis = new Redis({
-    url: process.env.KV_REST_API_URL!,
-    token: process.env.KV_REST_API_TOKEN!,
-  });
-  return _redis;
-}
+import { redisClient as redis, redisConfigured as useRedis } from "./redis";
 
 // Local-dev file storage (only used when Redis isn't configured).
 const DATA_DIR = process.env.VERCEL ? "/tmp/medoptic-data" : path.join(process.cwd(), "data");

@@ -279,6 +279,7 @@ export interface Dict {
       signIn: string;
       signingIn: string;
       wrong: string;
+      locked: string;
       error: string;
       demo: string;
       showPassword: string;
@@ -685,7 +686,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "עדכון סיסמה",
         saved: "הסיסמה עודכנה",
         mismatch: "הסיסמאות אינן תואמות",
-        tooShort: "הסיסמה קצרה מדי (לפחות 4 תווים)",
+        tooShort: "הסיסמה קצרה מדי (לפחות 10 תווים)",
         wrongCurrent: "הסיסמה הנוכחית שגויה",
       },
       login: {
@@ -695,6 +696,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "כניסה",
         signingIn: "מתחבר…",
         wrong: "סיסמה שגויה. נסו שוב.",
+        locked: "יותר מדי ניסיונות. נסו שוב מאוחר יותר.",
         error: "משהו השתבש. נסו שוב.",
         demo: "סיסמת הדגמה:",
         showPassword: "הצגת הסיסמה",
@@ -1085,7 +1087,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "Update password",
         saved: "Password updated",
         mismatch: "Passwords don't match",
-        tooShort: "Password too short (at least 4 characters)",
+        tooShort: "Password too short (at least 10 characters)",
         wrongCurrent: "Current password is incorrect",
       },
       login: {
@@ -1095,6 +1097,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "Sign in",
         signingIn: "Signing in…",
         wrong: "Incorrect password. Try again.",
+        locked: "Too many attempts. Try again later.",
         error: "Something went wrong. Try again.",
         demo: "Demo password:",
         showPassword: "Show password",
@@ -1485,7 +1488,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "Обновить пароль",
         saved: "Пароль обновлён",
         mismatch: "Пароли не совпадают",
-        tooShort: "Пароль слишком короткий (минимум 4 символа)",
+        tooShort: "Пароль слишком короткий (минимум 10 символов)",
         wrongCurrent: "Неверный текущий пароль",
       },
       login: {
@@ -1495,6 +1498,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "Войти",
         signingIn: "Вход…",
         wrong: "Неверный пароль. Попробуйте снова.",
+        locked: "Слишком много попыток. Попробуйте позже.",
         error: "Что-то пошло не так. Попробуйте снова.",
         demo: "Демо-пароль:",
         showPassword: "Показать пароль",

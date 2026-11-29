@@ -1,5 +1,5 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { isAuthed } from "@/lib/auth";
+import { isAuthed } from "@/lib/authCookie";
 import { IMAGE_TYPES } from "@/lib/images";
 
 // Find the Vercel Blob read-write token. The SDK reads BLOB_READ_WRITE_TOKEN,

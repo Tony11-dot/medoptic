@@ -1,7 +1,7 @@
 // What every route handler does at its door: an admin session check and a JSON
 // body, answered the same way everywhere.
 import "server-only";
-import { isAuthed } from "./auth";
+import { isAuthed } from "./authCookie";
 
 export type RouteContext<P = Record<string, string>> = { params: Promise<P> };
 
