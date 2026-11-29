@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Next.js supplies the `server-only` marker at build time; under plain node it
 // doesn't exist, so tests resolve it to an empty module.
 const Module = require("node:module");
