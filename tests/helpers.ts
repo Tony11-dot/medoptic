@@ -5,6 +5,8 @@ import { promises as fs } from "node:fs";
 import { createMemoryKv, setKvForTests } from "../src/lib/redis";
 
 export const clock = { now: 1_700_000_000_000 };
+// All code under test reads time through Date.now, so tests can move it.
+Date.now = () => clock.now;
 export const advance = (seconds: number) => void (clock.now += seconds * 1000);
 
 /** A fresh empty Redis stand-in (and a fresh empty scratch database). */

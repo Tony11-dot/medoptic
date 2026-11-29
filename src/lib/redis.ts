@@ -73,8 +73,8 @@ function upstashKv(r: RedisClient): Kv {
 
 /** An in-memory Kv with real expiry. `now` is injectable so tests can move time. */
 export function createMemoryKv(now: () => number = Date.now): Kv {
+  // Lists are stored as JSON arrays in the same map, so they expire like any key.
   const values = new Map<string, { json: string; expiresAt?: number }>();
-  const lists = new Map<string, string[]>();
   const alive = (key: string) => {
     const v = values.get(key);
     if (v?.expiresAt !== undefined && v.expiresAt <= now()) values.delete(key);
@@ -83,6 +83,12 @@ export function createMemoryKv(now: () => number = Date.now): Kv {
   const clone = <T>(json: string) => JSON.parse(json) as T;
   const matches = (pattern: string, key: string) =>
     new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(key);
+  const listOf = (key: string) => {
+    const v = alive(key);
+    return v ? clone<string[]>(v.json) : [];
+  };
+  const putList = (key: string, items: string[]) =>
+    values.set(key, { json: JSON.stringify(items), expiresAt: alive(key)?.expiresAt });
 
   return {
     async get<T>(key: string) {
@@ -93,10 +99,7 @@ export function createMemoryKv(now: () => number = Date.now): Kv {
       values.set(key, { json: JSON.stringify(value), expiresAt: ttlSec ? now() + ttlSec * 1000 : undefined });
     },
     async del(...keys) {
-      for (const k of keys) {
-        values.delete(k);
-        lists.delete(k);
-      }
+      for (const k of keys) values.delete(k);
     },
     async incr(key) {
       const v = alive(key);
@@ -109,19 +112,18 @@ export function createMemoryKv(now: () => number = Date.now): Kv {
       if (v && v.expiresAt === undefined) v.expiresAt = now() + ttlSec * 1000;
     },
     async lpush(key, value) {
-      lists.set(key, [JSON.stringify(value), ...(lists.get(key) ?? [])]);
+      putList(key, [JSON.stringify(value), ...listOf(key)]);
     },
     async ltrim(key, max) {
-      const l = lists.get(key);
-      if (l) lists.set(key, l.slice(0, max));
+      putList(key, listOf(key).slice(0, max));
     },
     async lrange<T>(key: string, start: number, stop: number) {
-      const l = lists.get(key) ?? [];
-      return l.slice(start, stop === -1 ? undefined : stop + 1).map((j) => clone<T>(j));
+      return listOf(key)
+        .slice(start, stop === -1 ? undefined : stop + 1)
+        .map((j) => clone<T>(j));
     },
     async keys(pattern) {
-      const all = [...values.keys()].filter((k) => alive(k));
-      return [...all, ...lists.keys()].filter((k) => matches(pattern, k));
+      return [...values.keys()].filter((k) => alive(k) && matches(pattern, k));
     },
   };
 }

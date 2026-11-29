@@ -1,13 +1,15 @@
 import { getPatients, updatePatients } from "@/lib/db";
 import { adminRoute, readJson } from "@/lib/api";
+import { logPatientAccess } from "@/lib/patientAccessLog";
 import { sanitizePatientInput } from "@/lib/patient";
 import type { Patient } from "@/lib/types";
 
 // GET — one folder (used by the printable prescription page).
-export const GET = adminRoute<{ id: string }>(async (_request, { params }) => {
+export const GET = adminRoute<{ id: string }>(async (request, { params }) => {
   const { id } = await params;
   const patient = (await getPatients()).find((p) => p.id === id);
   if (!patient) return Response.json({ error: "Not found" }, { status: 404 });
+  await logPatientAccess(request, "read", { folderId: id });
   return Response.json({ patient });
 });
 
@@ -31,11 +33,12 @@ export const PUT = adminRoute<{ id: string }>(async (request, { params }) => {
     }),
   );
   if (!updated) return Response.json({ error: "Not found" }, { status: 404 });
+  await logPatientAccess(request, "write", { folderId: id });
   return Response.json({ patient: updated });
 });
 
 // DELETE — remove a folder and all its tests.
-export const DELETE = adminRoute<{ id: string }>(async (_request, { params }) => {
+export const DELETE = adminRoute<{ id: string }>(async (request, { params }) => {
   const { id } = await params;
   let found = false;
   await updatePatients((list) => {
@@ -44,5 +47,6 @@ export const DELETE = adminRoute<{ id: string }>(async (_request, { params }) =>
     return next;
   });
   if (!found) return Response.json({ error: "Not found" }, { status: 404 });
+  await logPatientAccess(request, "delete", { folderId: id });
   return Response.json({ ok: true });
 });

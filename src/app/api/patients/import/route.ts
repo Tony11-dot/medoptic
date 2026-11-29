@@ -1,4 +1,5 @@
 import { adminRoute } from "@/lib/api";
+import { logPatientAccess } from "@/lib/patientAccessLog";
 import { importPatientsFile } from "@/lib/importTests";
 
 // Access databases have a large fixed overhead, so the cap is generous.
@@ -22,11 +23,12 @@ export const POST = adminRoute(async (request) => {
     return Response.json({ error: "file too large" }, { status: 413 });
   }
 
+  let result;
   try {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await importPatientsFile(file.name, buffer);
-    return Response.json(result);
+    result = await importPatientsFile(file.name, Buffer.from(await file.arrayBuffer()));
   } catch {
     return Response.json({ error: "could not parse file" }, { status: 422 });
   }
+  await logPatientAccess(request, "import", { count: result.patients.length });
+  return Response.json(result);
 });
