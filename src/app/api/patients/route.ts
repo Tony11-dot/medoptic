@@ -2,14 +2,16 @@ import { randomUUID } from "crypto";
 import { getPatients, updatePatients } from "@/lib/db";
 import { adminRoute, readJson } from "@/lib/api";
 import { mergeExams, sanitizePatientInput } from "@/lib/patient";
+import { logPatientAccess } from "@/lib/patientAccessLog";
 import { idKey } from "@/lib/validation";
 import type { Patient } from "@/lib/types";
 
 // Patient folders hold medical data — every method is admin-only.
 
 // GET — all folders, newest first.
-export const GET = adminRoute(async () => {
+export const GET = adminRoute(async (request) => {
   const list = await getPatients();
+  await logPatientAccess(request, "read", { count: list.length });
   list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ patients: list });
 });
@@ -38,5 +40,6 @@ export const POST = adminRoute(async (request) => {
     return [result, ...list];
   });
 
+  await logPatientAccess(request, "write", { folderId: result!.id });
   return Response.json({ patient: result }, { status: 201 });
 });

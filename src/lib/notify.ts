@@ -3,6 +3,7 @@
 // instead of throwing, so the admin approve/decline flow stays complete.
 import "server-only";
 import { BUSINESS_TZ } from "./schedule";
+import { maySendSms } from "./smsCeiling";
 import type { Appointment, ReminderChannel } from "./types";
 
 // Business sender identity — the account that messages reach customers from.
@@ -254,6 +255,11 @@ async function sendSms(to: string, body: string): Promise<void> {
   if (!key || !user || !pass || !sender) {
     // eslint-disable-next-line no-console
     console.log(`[notify:sms (unconfigured) -> ${to}] ${body}`);
+    return;
+  }
+  if (!(await maySendSms())) {
+    // eslint-disable-next-line no-console
+    console.error("[notify:sms] daily SMS ceiling reached; message not sent");
     return;
   }
   try {

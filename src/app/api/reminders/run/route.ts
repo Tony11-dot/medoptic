@@ -1,6 +1,7 @@
 import { getAppointments, updateAppointments } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { isAuthed } from "@/lib/authCookie";
 import { unauthorized } from "@/lib/api";
+import { isCronRequest } from "@/lib/cron";
 import { isUpcoming } from "@/lib/appointments";
 import { notifyReminder } from "@/lib/notify";
 
@@ -9,15 +10,8 @@ import { notifyReminder } from "@/lib/notify";
 const WINDOW_HOURS = 36;
 
 // Send day-before reminders for upcoming, approved appointments that have a
-// confirmed time and haven't been reminded yet. Triggered by a daily cron
-// (see vercel.json) which authenticates with CRON_SECRET, or manually by an
-// authenticated admin.
-async function run(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  const fromCron = !!secret && authHeader === `Bearer ${secret}`;
-  if (!fromCron && !(await isAuthed())) return unauthorized();
-
+// confirmed time and haven't been reminded yet.
+async function run() {
   const now = Date.now();
   const windowMs = WINDOW_HOURS * 60 * 60 * 1000;
   const list = await getAppointments();
@@ -43,5 +37,15 @@ async function run(request: Request) {
   return Response.json({ ok: true, reminded: sent.length, sent });
 }
 
-export const GET = run;
-export const POST = run;
+// GET is the daily cron (see vercel.json), which authenticates with
+// CRON_SECRET. An admin's cookie does NOT work on GET, so a link or image on
+// another page can never trigger a send. POST is for the admin (or the cron).
+export async function GET(request: Request) {
+  if (!isCronRequest(request)) return unauthorized();
+  return run();
+}
+
+export async function POST(request: Request) {
+  if (!isCronRequest(request) && !(await isAuthed())) return unauthorized();
+  return run();
+}

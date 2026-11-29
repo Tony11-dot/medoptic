@@ -25,7 +25,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!rateLimit(`self:${clientIp(request)}`, 10, 10 * 60_000)) {
+  if (!(await rateLimit(`self:${clientIp(request)}`, 10, 10 * 60))) {
     return Response.json({ error: "Too many requests" }, { status: 429 });
   }
   const { id } = await params;
@@ -51,7 +51,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!rateLimit(`self:${clientIp(request)}`, 10, 10 * 60_000)) {
+  if (!(await rateLimit(`self:${clientIp(request)}`, 10, 10 * 60))) {
     return Response.json({ error: "Too many requests" }, { status: 429 });
   }
   const { id } = await params;

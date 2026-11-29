@@ -1,23 +1,20 @@
-import { checkPassword, setPassword } from "@/lib/auth";
+import { changePassword } from "@/lib/auth";
+import { setSessionCookie } from "@/lib/authCookie";
 import { adminRoute, readJson } from "@/lib/api";
+import { clientIp } from "@/lib/rateLimit";
 
 // POST — change the admin password. Requires an active admin session and the
 // current password. Body: { current: string, next: string }
 export const POST = adminRoute(async (request) => {
   const read = await readJson<{ current?: string; next?: string }>(request);
   if ("error" in read) return read.error;
-  const body = read.body;
 
-  const current = String(body.current ?? "");
-  const next = String(body.next ?? "");
-
-  if (next.length < 4) {
-    return Response.json({ error: "too_short" }, { status: 422 });
-  }
-  if (!(await checkPassword(current))) {
-    return Response.json({ error: "wrong_current" }, { status: 403 });
+  const result = await changePassword(clientIp(request), String(read.body.current ?? ""), String(read.body.next ?? ""));
+  if (!result.ok) {
+    const status = { too_short: 422, wrong_current: 403, locked: 429 }[result.reason];
+    return Response.json({ error: result.reason }, { status });
   }
 
-  await setPassword(next);
+  await setSessionCookie(result.token);
   return Response.json({ ok: true });
 });

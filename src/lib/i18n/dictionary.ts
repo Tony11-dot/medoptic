@@ -171,7 +171,7 @@ export interface Dict {
     refresh: string;
     actions: { approve: string; decline: string; add: string; edit: string; delete: string; cancel: string; search: string };
     bulk: { selected: string; deleteSelected: string; confirm: string; deleted: string };
-    nav: { overview: string; appointments: string; schedule: string; vacation: string; activity: string; tests: string; queueTypes: string; products: string; content: string; sections: string; settings: string };
+    nav: { overview: string; appointments: string; schedule: string; vacation: string; activity: string; accessLog: string; tests: string; queueTypes: string; products: string; content: string; sections: string; settings: string };
     tests: {
       title: string;
       subtitle: string;
@@ -260,6 +260,22 @@ export interface Dict {
       previousTime: string;
       reason: string;
     };
+    accessLog: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      loadError: string;
+      refresh: string;
+      period: string;
+      days: string;
+      time: string;
+      action: string;
+      folder: string;
+      count: string;
+      ip: string;
+      allFolders: string;
+      actions: { read: string; write: string; delete: string; import: string; backup: string };
+    };
     settings: {
       title: string;
       subtitle: string;
@@ -279,6 +295,7 @@ export interface Dict {
       signIn: string;
       signingIn: string;
       wrong: string;
+      locked: string;
       error: string;
       demo: string;
       showPassword: string;
@@ -587,7 +604,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "רענון",
       actions: { approve: "אישור", decline: "דחייה", add: "הוספה", edit: "עריכה", delete: "מחיקה", cancel: "ביטול", search: "חיפוש" },
       bulk: { selected: "נבחרו", deleteSelected: "מחיקת הנבחרים", confirm: "למחוק את הפריטים שנבחרו? הפעולה אינה הפיכה.", deleted: "פריטים נמחקו" },
-      nav: { overview: "סקירה", appointments: "תורים", schedule: "יומן ושעות", vacation: "חופשה", activity: "יומן פעילות", tests: "מרשמים", queueTypes: "סוגי תורים", products: "מוצרים", content: "תוכן", sections: "מקטעים", settings: "הגדרות" },
+      nav: { overview: "סקירה", appointments: "תורים", schedule: "יומן ושעות", vacation: "חופשה", activity: "יומן פעילות", accessLog: "יומן גישה למטופלים", tests: "מרשמים", queueTypes: "סוגי תורים", products: "מוצרים", content: "תוכן", sections: "מקטעים", settings: "הגדרות" },
       tests: {
         title: "תיקיות מטופלים ומרשמים",
         subtitle: "לכל מטופל תיקייה עם כל הבדיקות שלו. חיפוש לפי שם או תעודת זהות.",
@@ -676,6 +693,22 @@ export const dictionaries: Record<Locale, Dict> = {
         previousTime: "מועד קודם",
         reason: "סיבה",
       },
+      accessLog: {
+        title: "יומן גישה למטופלים",
+        subtitle: "כל קריאה, שמירה, מחיקה, ייבוא וגיבוי של תיקי מטופלים. נרשמים זמן, פעולה ומזהה תיק — לעולם לא תוכן.",
+        empty: "אין רישומים בתקופה זו.",
+        loadError: "טעינת היומן נכשלה.",
+        refresh: "רענון",
+        period: "תקופה",
+        days: "ימים",
+        time: "זמן",
+        action: "פעולה",
+        folder: "תיק",
+        count: "כמות",
+        ip: "כתובת IP",
+        allFolders: "מספר תיקים",
+        actions: { read: "צפייה", write: "שמירה", delete: "מחיקה", import: "ייבוא", backup: "גיבוי" },
+      },
       settings: {
         title: "הגדרות",
         subtitle: "שינוי סיסמת הניהול.",
@@ -685,7 +718,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "עדכון סיסמה",
         saved: "הסיסמה עודכנה",
         mismatch: "הסיסמאות אינן תואמות",
-        tooShort: "הסיסמה קצרה מדי (לפחות 4 תווים)",
+        tooShort: "הסיסמה קצרה מדי (לפחות 10 תווים)",
         wrongCurrent: "הסיסמה הנוכחית שגויה",
       },
       login: {
@@ -695,6 +728,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "כניסה",
         signingIn: "מתחבר…",
         wrong: "סיסמה שגויה. נסו שוב.",
+        locked: "יותר מדי ניסיונות. נסו שוב מאוחר יותר.",
         error: "משהו השתבש. נסו שוב.",
         demo: "סיסמת הדגמה:",
         showPassword: "הצגת הסיסמה",
@@ -987,7 +1021,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "Refresh",
       actions: { approve: "Approve", decline: "Decline", add: "Add", edit: "Edit", delete: "Delete", cancel: "Cancel", search: "Search" },
       bulk: { selected: "selected", deleteSelected: "Delete selected", confirm: "Delete the selected items? This cannot be undone.", deleted: "items deleted" },
-      nav: { overview: "Overview", appointments: "Appointments", schedule: "Schedule", vacation: "Vacation", activity: "Activity log", tests: "Prescriptions", queueTypes: "Queue Types", products: "Products", content: "Content", sections: "Sections", settings: "Settings" },
+      nav: { overview: "Overview", appointments: "Appointments", schedule: "Schedule", vacation: "Vacation", activity: "Activity log", accessLog: "Patient access log", tests: "Prescriptions", queueTypes: "Queue Types", products: "Products", content: "Content", sections: "Sections", settings: "Settings" },
       tests: {
         title: "Patient folders & prescriptions",
         subtitle: "Each patient has a folder with all their tests. Search by name or ID.",
@@ -1076,6 +1110,22 @@ export const dictionaries: Record<Locale, Dict> = {
         previousTime: "Previous time",
         reason: "Reason",
       },
+      accessLog: {
+        title: "Patient access log",
+        subtitle: "Every read, save, delete, import and backup of patient folders. Time, action and folder id are recorded, never contents.",
+        empty: "No entries in this period.",
+        loadError: "Failed to load the log.",
+        refresh: "Refresh",
+        period: "Period",
+        days: "days",
+        time: "Time",
+        action: "Action",
+        folder: "Folder",
+        count: "Count",
+        ip: "IP address",
+        allFolders: "folders",
+        actions: { read: "Viewed", write: "Saved", delete: "Deleted", import: "Imported", backup: "Backed up" },
+      },
       settings: {
         title: "Settings",
         subtitle: "Change the admin password.",
@@ -1085,7 +1135,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "Update password",
         saved: "Password updated",
         mismatch: "Passwords don't match",
-        tooShort: "Password too short (at least 4 characters)",
+        tooShort: "Password too short (at least 10 characters)",
         wrongCurrent: "Current password is incorrect",
       },
       login: {
@@ -1095,6 +1145,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "Sign in",
         signingIn: "Signing in…",
         wrong: "Incorrect password. Try again.",
+        locked: "Too many attempts. Try again later.",
         error: "Something went wrong. Try again.",
         demo: "Demo password:",
         showPassword: "Show password",
@@ -1387,7 +1438,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "Обновить",
       actions: { approve: "Подтвердить", decline: "Отклонить", add: "Добавить", edit: "Изменить", delete: "Удалить", cancel: "Отмена", search: "Поиск" },
       bulk: { selected: "выбрано", deleteSelected: "Удалить выбранные", confirm: "Удалить выбранные элементы? Действие необратимо.", deleted: "элементов удалено" },
-      nav: { overview: "Обзор", appointments: "Записи", schedule: "Расписание", vacation: "Отпуск", activity: "Журнал активности", tests: "Рецепты", queueTypes: "Типы услуг", products: "Товары", content: "Контент", sections: "Разделы", settings: "Настройки" },
+      nav: { overview: "Обзор", appointments: "Записи", schedule: "Расписание", vacation: "Отпуск", activity: "Журнал активности", accessLog: "Журнал доступа к пациентам", tests: "Рецепты", queueTypes: "Типы услуг", products: "Товары", content: "Контент", sections: "Разделы", settings: "Настройки" },
       tests: {
         title: "Карточки пациентов и рецепты",
         subtitle: "У каждого пациента папка со всеми проверками. Поиск по имени или ID.",
@@ -1476,6 +1527,22 @@ export const dictionaries: Record<Locale, Dict> = {
         previousTime: "Предыдущее время",
         reason: "Причина",
       },
+      accessLog: {
+        title: "Журнал доступа к пациентам",
+        subtitle: "Каждое чтение, сохранение, удаление, импорт и резервное копирование карточек пациентов. Записываются время, действие и номер карточки, но не содержимое.",
+        empty: "Записей за этот период нет.",
+        loadError: "Не удалось загрузить журнал.",
+        refresh: "Обновить",
+        period: "Период",
+        days: "дн.",
+        time: "Время",
+        action: "Действие",
+        folder: "Карточка",
+        count: "Количество",
+        ip: "IP-адрес",
+        allFolders: "карточек",
+        actions: { read: "Просмотр", write: "Сохранение", delete: "Удаление", import: "Импорт", backup: "Копия" },
+      },
       settings: {
         title: "Настройки",
         subtitle: "Изменить пароль администратора.",
@@ -1485,7 +1552,7 @@ export const dictionaries: Record<Locale, Dict> = {
         save: "Обновить пароль",
         saved: "Пароль обновлён",
         mismatch: "Пароли не совпадают",
-        tooShort: "Пароль слишком короткий (минимум 4 символа)",
+        tooShort: "Пароль слишком короткий (минимум 10 символов)",
         wrongCurrent: "Неверный текущий пароль",
       },
       login: {
@@ -1495,6 +1562,7 @@ export const dictionaries: Record<Locale, Dict> = {
         signIn: "Войти",
         signingIn: "Вход…",
         wrong: "Неверный пароль. Попробуйте снова.",
+        locked: "Слишком много попыток. Попробуйте позже.",
         error: "Что-то пошло не так. Попробуйте снова.",
         demo: "Демо-пароль:",
         showPassword: "Показать пароль",

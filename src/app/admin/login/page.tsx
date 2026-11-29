@@ -27,7 +27,7 @@ export default function AdminLogin() {
         body: JSON.stringify({ password }),
       });
       if (!res.ok) {
-        setError(t.admin.login.wrong);
+        setError(res.status === 429 ? t.admin.login.locked : t.admin.login.wrong);
         return;
       }
       router.replace("/admin");
