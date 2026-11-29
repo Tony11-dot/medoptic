@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -27,26 +27,23 @@ export default function AccessLogPage() {
   const { t } = useI18n();
   const [entries, setEntries] = useState<PatientAccessEntry[] | null>(null);
   const [days, setDays] = useState(30);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/patient-access?days=${days}`);
-      if (!res.ok) throw new Error();
-      setEntries((await res.json()).entries ?? []);
-    } catch {
-      toast.error(t.admin.accessLog.loadError);
-      setEntries((prev) => prev ?? []);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days]);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let current = true;
+    fetch(`/api/patient-access?days=${days}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("load"))))
+      .then((data) => current && setEntries(data.entries ?? []))
+      .catch(() => {
+        if (!current) return;
+        toast.error(t.admin.accessLog.loadError);
+        setEntries((prev) => prev ?? []);
+      });
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, refresh]);
 
   const a = t.admin.accessLog;
   return (
@@ -71,7 +68,7 @@ export default function AccessLogPage() {
               ))}
             </select>
           </label>
-          <Button variant="subtle" onClick={load} disabled={loading}>
+          <Button variant="subtle" onClick={() => setRefresh((n) => n + 1)}>
             {a.refresh}
           </Button>
         </div>
