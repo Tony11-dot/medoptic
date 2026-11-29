@@ -36,11 +36,11 @@ npm start
   the data layer and edited per-language in the admin.
 
 ### Admin dashboard (`/admin`)
-- **Login** — demo password `medoptic` (set `ADMIN_PASSWORD` env to change)
+- **Login** — the admin password (set in Settings; `ADMIN_PASSWORD` until one is set)
 - **Overview** — pending / approved-this-month / products / total stat cards
 - **Appointments** — table with status & service filters, search, approve/decline
   (with custom decline reason), **bulk actions**, details modal. Approving or
-  declining sends a (placeholder) SMS/email notification.
+  declining sends the customer an SMS (sms4free) and, when they gave one, an email.
 - **Products** — full CRUD with tri-lingual name/description, price, category and
   image upload. Changes appear on the site immediately.
 - **Content** — tabbed editor (Who We Are / Optometrists / Footer) with image
@@ -64,28 +64,28 @@ src/
     admin/  AdminShell (auth guard + nav), LocalizedField, ImageUpload
     ui/     Button, Modal, Toast, Logo, ImageBlock
   lib/
-    db.ts          JSON-file "database" with per-file write locks
+    db.ts          Upstash Redis in production (compare-and-set writes); JSON files locally
     seed.ts        default content + sample products
     i18n/          dictionary + LanguageProvider
-    auth.ts        placeholder cookie session
+    auth.ts        admin password (salted hash) and session cookie
     notify.ts      SMS (sms4free) + email (Gmail) notifications
     validation.ts  shared form/API validation
 data/              runtime JSON store (gitignored; reseeds from seed.ts)
 public/uploads/    uploaded images (gitignored)
 ```
 
-## Notes & next steps (placeholders to wire up later)
-- **Auth** (`src/lib/auth.ts`) — simple cookie session; swap for NextAuth / JWT.
+## Notes
 - **Notifications** (`src/lib/notify.ts`) — SMS via sms4free, email via Gmail;
   each logs instead of sending until its env vars are set.
-- **Storage** (`src/lib/db.ts`) — JSON files; swap for Postgres/SQLite + Prisma.
-- **Logo** (`src/components/ui/Logo.tsx`) — placeholder SVG wordmark; replace with
-  the real MEDOPTIC asset (drop it in `/public`).
-- **Images** — uploads use a plain `<img>`; switch to `next/image` + configured
-  patterns for production optimization.
+- **Images** — uploads use a plain `<img>`; `next/image` would optimise them.
 
-## Environment variables (optional)
-| Var | Default | Purpose |
-| --- | --- | --- |
-| `ADMIN_PASSWORD` | `medoptic` | Admin login password |
-| `ADMIN_TOKEN` | `medoptic-session-ok` | Session cookie value |
+## Environment variables
+| Var | Purpose |
+| --- | --- |
+| `ADMIN_PASSWORD` | Admin password until one is set from Settings |
+| `ADMIN_TOKEN` | Session cookie value — set a long random string |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (production storage) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (image uploads) |
+| `SMS4FREE_KEY`, `SMS4FREE_USER`, `SMS4FREE_PASS`, `SMS4FREE_SENDER` | Customer SMS |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MEDOPTIC_ADMIN_EMAIL` | Email |
+| `CRON_SECRET` | Authenticates the daily reminder run |

@@ -7,6 +7,7 @@ import { WIDTH_CLASS, JUSTIFY_CLASS } from "@/lib/blocks";
 import { styleToCss } from "@/lib/textStyle";
 import { ImageBlock } from "@/components/ui/ImageBlock";
 import { cn } from "@/lib/cn";
+import { emptyLocalized } from "@/lib/localized";
 
 type Pick = (v: Localized) => string;
 
@@ -93,7 +94,7 @@ function BlockInner({ block: b, pick }: { block: Block; pick: Pick }) {
   );
 }
 
-const blank: Localized = { he: "", en: "", ru: "" };
+const blank: Localized = emptyLocalized();
 
 // Client wrapper used on the public page: pulls language from the site context.
 export function BlocksLive({ blocks }: { blocks?: Block[] }) {

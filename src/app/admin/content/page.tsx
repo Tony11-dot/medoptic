@@ -14,12 +14,12 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import type { Block, BlocksPosition, GalleryImage, Localized, Review, Service, SiteContent, TeamMember, TextStyle } from "@/lib/types";
 import { STYLE_KEYS } from "@/lib/textStyle";
 import { cn } from "@/lib/cn";
+import { emptyLocalized } from "@/lib/localized";
 
 type Tab = "hero" | "gallery" | "team" | "services" | "reviews" | "essays" | "footer" | "blocks" | "backgrounds";
 
 const BG_SECTIONS = ["home", "gallery", "team", "services", "reviews", "book"] as const;
 
-const emptyLocalized = (): Localized => ({ he: "", en: "", ru: "" });
 const plainInput =
   "h-10 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10";
 

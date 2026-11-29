@@ -1,5 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isAuthed } from "@/lib/auth";
+import { IMAGE_TYPES } from "@/lib/images";
 
 // Find the Vercel Blob read-write token. The SDK reads BLOB_READ_WRITE_TOKEN,
 // but when a Blob store is connected under a custom name Vercel may expose the
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async () => {
         if (!(await isAuthed())) throw new Error("Unauthorized");
         return {
-          allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"],
+          allowedContentTypes: IMAGE_TYPES,
           maximumSizeInBytes: 15 * 1024 * 1024,
           addRandomSuffix: true,
         };

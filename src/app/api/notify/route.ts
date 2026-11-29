@@ -1,5 +1,5 @@
 import { getAppointments, updateAppointments } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 import { notifyCustomer } from "@/lib/notify";
 
 // GET — config diagnostic (presence only, no secret values) so we can verify the
@@ -17,16 +17,10 @@ export async function GET() {
 
 // POST — manually (re)send the notification for an appointment (admin only).
 // Body: { appointmentId: string }
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: { appointmentId?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const POST = adminRoute(async (request) => {
+  const read = await readJson<{ appointmentId?: string }>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const list = await getAppointments();
   const appt = list.find((a) => a.id === body.appointmentId);
@@ -38,4 +32,4 @@ export async function POST(request: Request) {
   );
 
   return Response.json({ ok: true, notification: result });
-}
+});

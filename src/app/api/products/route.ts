@@ -1,16 +1,9 @@
 import { randomUUID } from "crypto";
 import { getProducts, updateProducts } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
-import type { Localized, Product } from "@/lib/types";
+import { adminRoute, readJson } from "@/lib/api";
+import { parseLocalized, isBlank } from "@/lib/localized";
+import type { Product } from "@/lib/types";
 
-function localized(v: unknown): Localized {
-  const o = (v ?? {}) as Record<string, unknown>;
-  return {
-    he: String(o.he ?? "").trim(),
-    en: String(o.en ?? "").trim(),
-    ru: String(o.ru ?? "").trim(),
-  };
-}
 
 // GET — public product list.
 export async function GET() {
@@ -19,26 +12,20 @@ export async function GET() {
 }
 
 // POST — create a product (admin only).
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const POST = adminRoute(async (request) => {
+  const read = await readJson<Record<string, unknown>>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
-  const name = localized(body.name);
-  if (!name.he && !name.en && !name.ru) {
+  const name = parseLocalized(body.name);
+  if (isBlank(name)) {
     return Response.json({ error: "name is required" }, { status: 422 });
   }
 
   const product: Product = {
     id: randomUUID(),
     name,
-    description: localized(body.description),
+    description: parseLocalized(body.description),
     price: Math.max(0, Number(body.price) || 0),
     category: String(body.category ?? "optical"),
     image: String(body.image ?? ""),
@@ -47,4 +34,4 @@ export async function POST(request: Request) {
 
   await updateProducts((list) => [...list, product]);
   return Response.json({ product }, { status: 201 });
-}
+});

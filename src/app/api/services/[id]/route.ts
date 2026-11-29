@@ -1,33 +1,16 @@
 import { updateServices } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 import { parseDurationInput } from "@/lib/schedule";
-import type { Localized, Service } from "@/lib/types";
+import { parseLocalized } from "@/lib/localized";
+import type { Service } from "@/lib/types";
 
-function localized(v: unknown, fallback: Localized): Localized {
-  if (v == null) return fallback;
-  const o = v as Record<string, unknown>;
-  return {
-    he: String(o.he ?? fallback.he).trim(),
-    en: String(o.en ?? fallback.en).trim(),
-    ru: String(o.ru ?? fallback.ru).trim(),
-  };
-}
 
 // PATCH — update a service (admin only).
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const PATCH = adminRoute<{ id: string }>(async (request, { params }) => {
   const { id } = await params;
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const read = await readJson<Record<string, unknown>>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   let updated: Service | undefined;
   await updateServices((list) =>
@@ -35,8 +18,8 @@ export async function PATCH(
       if (s.id !== id) return s;
       updated = {
         ...s,
-        label: localized(body.label, s.label),
-        description: localized(body.description, s.description),
+        label: parseLocalized(body.label, s.label),
+        description: parseLocalized(body.description, s.description),
         image: typeof body.image === "string" ? body.image : s.image,
         images: Array.isArray(body.images)
           ? body.images.filter((x): x is string => typeof x === "string" && x.trim() !== "")
@@ -54,17 +37,11 @@ export async function PATCH(
 
   if (!updated) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json({ service: updated });
-}
+});
 
 // DELETE — remove a service (admin only). Existing appointments keep their stored
 // service id; the queue falls back to showing that id if the label is gone.
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const DELETE = adminRoute<{ id: string }>(async (_request, { params }) => {
   const { id } = await params;
   let found = false;
   await updateServices((list) => {
@@ -74,4 +51,4 @@ export async function DELETE(
   });
   if (!found) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json({ ok: true });
-}
+});

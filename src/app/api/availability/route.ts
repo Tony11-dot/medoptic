@@ -1,5 +1,5 @@
 import { getAppointments, getBookingSettings, getServices, getVacations } from "@/lib/db";
-import { durationResolver, serviceDuration, windowAvailability, BUSINESS_TZ, DEFAULT_DURATION_MINUTES } from "@/lib/schedule";
+import { appointmentDuration, durationResolver, serviceDuration, windowAvailability, BUSINESS_TZ } from "@/lib/schedule";
 
 // GET /api/availability?service=<id> — the open days & free time slots a
 // customer can book for that service (public; drives the slot picker).
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   if (apptId) {
     const appt = appointments.find((a) => a.id === apptId);
     if (!appt) return Response.json({ error: "Not found" }, { status: 404 });
-    durationMinutes = appt.durationMinutes ?? byService(appt.service) ?? DEFAULT_DURATION_MINUTES;
+    durationMinutes = appointmentDuration(appt, byService);
   } else {
     const service = services.find((s) => s.id === serviceId && s.enabled);
     if (!service) {

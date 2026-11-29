@@ -1,32 +1,15 @@
 import { updateProducts } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
-import type { Localized, Product } from "@/lib/types";
+import { adminRoute, readJson } from "@/lib/api";
+import { parseLocalized } from "@/lib/localized";
+import type { Product } from "@/lib/types";
 
-function localized(v: unknown, fallback: Localized): Localized {
-  if (v == null) return fallback;
-  const o = v as Record<string, unknown>;
-  return {
-    he: String(o.he ?? fallback.he).trim(),
-    en: String(o.en ?? fallback.en).trim(),
-    ru: String(o.ru ?? fallback.ru).trim(),
-  };
-}
 
 // PATCH — update a product (admin only).
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const PATCH = adminRoute<{ id: string }>(async (request, { params }) => {
   const { id } = await params;
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const read = await readJson<Record<string, unknown>>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   let updated: Product | undefined;
   await updateProducts((list) =>
@@ -34,8 +17,8 @@ export async function PATCH(
       if (p.id !== id) return p;
       updated = {
         ...p,
-        name: localized(body.name, p.name),
-        description: localized(body.description, p.description),
+        name: parseLocalized(body.name, p.name),
+        description: parseLocalized(body.description, p.description),
         price: body.price != null ? Math.max(0, Number(body.price) || 0) : p.price,
         category: body.category != null ? String(body.category) : p.category,
         image: body.image != null ? String(body.image) : p.image,
@@ -46,16 +29,10 @@ export async function PATCH(
 
   if (!updated) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json({ product: updated });
-}
+});
 
 // DELETE — remove a product (admin only).
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const DELETE = adminRoute<{ id: string }>(async (_request, { params }) => {
   const { id } = await params;
   let found = false;
   await updateProducts((list) => {
@@ -65,4 +42,4 @@ export async function DELETE(
   });
   if (!found) return Response.json({ error: "Not found" }, { status: 404 });
   return Response.json({ ok: true });
-}
+});

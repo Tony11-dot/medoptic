@@ -1,13 +1,13 @@
 "use client";
 
-import type { GalleryImage, Localized, TextStyle } from "@/lib/types";
+import type { GalleryImage, TextStyle } from "@/lib/types";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { ImagePositioner } from "@/components/admin/ImagePositioner";
 import { LocalizedField } from "@/components/admin/LocalizedField";
 import { StyleToolbar } from "@/components/admin/StyleToolbar";
 import { Button } from "@/components/ui/Button";
+import { emptyLocalized } from "@/lib/localized";
 
-const emptyLocalized = (): Localized => ({ he: "", en: "", ru: "" });
 
 // Manage the hero gallery / carousel slides: add, reorder, caption, remove.
 export function GalleryEditor({

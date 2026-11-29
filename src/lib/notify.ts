@@ -203,7 +203,6 @@ function buildReminderHtml(appt: Appointment): string {
   return emailShell(`שלום ${name}, תזכורת ידידותית 👋`, `תזכורת לתור שלך ${slot}. נתראה בקרוב!${cancelLinkHtml(appt)}`);
 }
 
-// Logs the message until a real provider is wired in at the marked spot.
 async function dispatch(
   appt: Appointment,
   message: string,

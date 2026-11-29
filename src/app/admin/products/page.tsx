@@ -12,10 +12,10 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { BulkBar, BulkCheckbox, bulkDelete, useBulkSelect } from "@/components/admin/BulkSelect";
 import { cn } from "@/lib/cn";
 import type { Localized, Product } from "@/lib/types";
+import { emptyLocalized } from "@/lib/localized";
 
 const CATEGORIES = ["optical", "sun", "kids", "contact"];
 
-const emptyLocalized = (): Localized => ({ he: "", en: "", ru: "" });
 
 interface Draft {
   id?: string;

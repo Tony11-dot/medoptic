@@ -75,7 +75,12 @@ export function sanitizePatientInput(
   };
 }
 
-/** Merge freshly-imported exams into an existing patient folder (same ID). */
-export function mergeExams(existing: Patient, incoming: EyeExam[]): Patient {
-  return { ...existing, exams: [...existing.exams, ...incoming] };
+/** The same person added again (same ID number): their new exams are
+ * appended and a missing birth date is filled in. */
+export function mergeExams(existing: Patient, incoming: Pick<Patient, "birthDate" | "exams">): Patient {
+  return {
+    ...existing,
+    birthDate: existing.birthDate || incoming.birthDate,
+    exams: [...existing.exams, ...incoming.exams],
+  };
 }

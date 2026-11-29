@@ -1,14 +1,9 @@
-import { randomUUID } from "crypto";
-import { getAppointments, getServices, getBookingSettings, getVacations, updateAppointments, logActivity } from "@/lib/db";
+import { getAppointments, getServices, getBookingSettings, getVacations, updateAppointments } from "@/lib/db";
+import { readJson } from "@/lib/api";
+import { cancelAppointment, isUpcoming, logAppointmentEvent } from "@/lib/appointments";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
-import {
-  notifyAdminCancelled,
-  notifyAdminRescheduled,
-  notifyCustomerCancelled,
-  notifyCustomerRescheduled,
-  resolveServiceLabel,
-} from "@/lib/notify";
-import { busyIntervals, durationResolver, isOfferedSlot, DEFAULT_DURATION_MINUTES } from "@/lib/schedule";
+import { notifyAdminRescheduled, notifyCustomerRescheduled, resolveServiceLabel } from "@/lib/notify";
+import { appointmentDuration, durationResolver, isFreeSlot } from "@/lib/schedule";
 import type { Appointment } from "@/lib/types";
 
 // Every self-service move sends the customer an SMS, so one booking can only be
@@ -17,12 +12,7 @@ const MAX_SELF_CHANGES = 3;
 
 /** Whether the customer may still move this booking themselves. */
 function canSelfChange(a: Appointment, now = Date.now()): boolean {
-  return (
-    a.status !== "declined" &&
-    !!a.appointmentAt &&
-    Date.parse(a.appointmentAt) > now &&
-    (a.selfChanges ?? 0) < MAX_SELF_CHANGES
-  );
+  return isUpcoming(a, now) && (a.selfChanges ?? 0) < MAX_SELF_CHANGES;
 }
 
 // Thrown inside the DB mutation so the slot check-and-move stays atomic.
@@ -65,47 +55,13 @@ export async function POST(
     return Response.json({ error: "Too many requests" }, { status: 429 });
   }
   const { id } = await params;
-  let body: { action?: string; appointmentAt?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const read = await readJson<{ action?: string; appointmentAt?: string }>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   if (body.action === "cancel") {
-    let removed: Appointment | undefined;
-    await updateAppointments((list) => {
-      removed = list.find((a) => a.id === id);
-      return list.filter((a) => a.id !== id);
-    });
+    const removed = await cancelAppointment(id, "customer", await getServices());
     if (!removed) return Response.json({ error: "Not found" }, { status: 404 });
-
-    // Notify the office and the customer concurrently. This must be awaited —
-    // on a serverless invocation the runtime can freeze/kill the function the
-    // instant the response is sent, so an un-awaited send here would silently
-    // never go out (the cause of the "no email on cancel" report).
-    const services = await getServices();
-    const serviceLabel = resolveServiceLabel(services, removed.service);
-    await Promise.allSettled([
-      notifyAdminCancelled(removed, serviceLabel, "customer"),
-      notifyCustomerCancelled(removed),
-    ]);
-
-    await logActivity({
-      id: randomUUID(),
-      at: new Date().toISOString(),
-      type: "cancelled",
-      appointmentId: removed.id,
-      firstName: removed.firstName,
-      lastName: removed.lastName,
-      phone: removed.phone,
-      email: removed.email,
-      service: removed.service,
-      serviceLabel,
-      appointmentAt: removed.appointmentAt,
-      by: "customer",
-    });
-
     return Response.json({ ok: true });
   }
 
@@ -131,13 +87,9 @@ export async function POST(
         const current = list.find((a) => a.id === id);
         if (!current) return list;
         if (!canSelfChange(current)) throw new ChangeNotAllowedError();
-        const nowMs = Date.now();
-        const durationMinutes =
-          current.durationMinutes ?? byService(current.service) ?? DEFAULT_DURATION_MINUTES;
-        const busy = busyIntervals(list, { excludeId: id, durationByService: byService }).filter(
-          (b) => b.end >= nowMs,
-        );
-        if (!isOfferedSlot(iso, settings, durationMinutes, busy, nowMs, vacations)) {
+        const durationMinutes = appointmentDuration(current, byService);
+        const context = { settings, vacations, durationByService: byService };
+        if (!isFreeSlot(iso, list, durationMinutes, context, { excludeId: id })) {
           throw new SlotTakenError();
         }
         previousAppointmentAt = current.appointmentAt;
@@ -162,28 +114,13 @@ export async function POST(
     }
     if (!moved) return Response.json({ error: "Not found" }, { status: 404 });
 
-    // Awaited for the same serverless reason as the cancel branch above.
+    // Awaited: a serverless function can be frozen the moment the response is sent.
     const serviceLabel = resolveServiceLabel(services, moved.service);
     await Promise.allSettled([
       notifyAdminRescheduled(moved, serviceLabel, previousAppointmentAt, "customer"),
       notifyCustomerRescheduled(moved),
     ]);
-
-    await logActivity({
-      id: randomUUID(),
-      at: new Date().toISOString(),
-      type: "rescheduled",
-      appointmentId: moved.id,
-      firstName: moved.firstName,
-      lastName: moved.lastName,
-      phone: moved.phone,
-      email: moved.email,
-      service: moved.service,
-      serviceLabel,
-      appointmentAt: moved.appointmentAt,
-      previousAppointmentAt,
-      by: "customer",
-    });
+    await logAppointmentEvent("rescheduled", moved, "customer", { serviceLabel, previousAppointmentAt });
 
     return Response.json({ ok: true, appointmentAt: moved.appointmentAt });
   }

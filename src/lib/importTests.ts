@@ -10,6 +10,7 @@ import JSZip from "jszip";
 import { XMLParser } from "fast-xml-parser";
 import { RX_FIELDS, type EyeExam, type RxEye, type RxField, type RxResult, type RxTable } from "./types";
 import type { PatientInput } from "./patient";
+import { idKey } from "./validation";
 
 /** Flat, one-row/one-slide record before grouping into folders. */
 interface FlatRecord {
@@ -106,7 +107,7 @@ function groupIntoPatients(records: FlatRecord[]): PatientInput[] {
   const order: string[] = [];
   let anon = 0;
   for (const r of records) {
-    const key = r.idNumber.replace(/\D/g, "") || `__anon_${anon++}`;
+    const key = idKey(r.idNumber) || `__anon_${anon++}`;
     let folder = folders.get(key);
     if (!folder) {
       folder = { firstName: r.firstName, lastName: r.lastName, idNumber: r.idNumber, birthDate: r.birthDate, exams: [] };

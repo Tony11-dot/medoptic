@@ -1,5 +1,5 @@
 import { getBookingSettings, updateBookingSettings } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 import { parseBookingSettings } from "@/lib/schedule";
 
 // GET — the opening-hours / scheduling settings. Public: the booking picker and
@@ -10,16 +10,10 @@ export async function GET() {
 }
 
 // PUT — replace the scheduling settings (admin only).
-export async function PUT(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const PUT = adminRoute(async (request) => {
+  const read = await readJson(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const settings = parseBookingSettings(body);
   if (!settings) {
@@ -28,4 +22,4 @@ export async function PUT(request: Request) {
 
   const saved = await updateBookingSettings(() => settings);
   return Response.json({ settings: saved });
-}
+});

@@ -1,17 +1,10 @@
 import { randomUUID } from "crypto";
 import { getServices, updateServices } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 import { parseDurationInput } from "@/lib/schedule";
-import type { Localized, Service } from "@/lib/types";
+import { parseLocalized, isBlank } from "@/lib/localized";
+import type { Service } from "@/lib/types";
 
-function localized(v: unknown): Localized {
-  const o = (v ?? {}) as Record<string, unknown>;
-  return {
-    he: String(o.he ?? "").trim(),
-    en: String(o.en ?? "").trim(),
-    ru: String(o.ru ?? "").trim(),
-  };
-}
 
 // Parse an array of image URLs, dropping anything non-string or empty.
 function imageList(v: unknown): string[] {
@@ -29,19 +22,13 @@ export async function GET(request: Request) {
 }
 
 // POST — create a service (admin only).
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const POST = adminRoute(async (request) => {
+  const read = await readJson<Record<string, unknown>>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
-  const label = localized(body.label);
-  if (!label.he && !label.en && !label.ru) {
+  const label = parseLocalized(body.label);
+  if (isBlank(label)) {
     return Response.json({ error: "label is required" }, { status: 422 });
   }
 
@@ -51,7 +38,7 @@ export async function POST(request: Request) {
   const service: Service = {
     id: randomUUID(),
     label,
-    description: localized(body.description),
+    description: parseLocalized(body.description),
     image: typeof body.image === "string" ? body.image : "",
     images: imageList(body.images),
     imagePosition: typeof body.imagePosition === "string" ? body.imagePosition : undefined,
@@ -65,4 +52,4 @@ export async function POST(request: Request) {
 
   await updateServices((list) => [...list, service]);
   return Response.json({ service }, { status: 201 });
-}
+});

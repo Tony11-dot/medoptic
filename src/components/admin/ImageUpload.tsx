@@ -6,6 +6,7 @@ import { ImageBlock } from "@/components/ui/ImageBlock";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
+import { IMAGE_EXTENSIONS } from "@/lib/images";
 
 // Uploads an image and reports the resulting URL. In production it goes straight
 // from the browser to Vercel Blob (so large photos work); locally it falls back
@@ -33,7 +34,7 @@ export function ImageUpload({
       // or special characters, which Safari rejects when the Blob client puts the
       // path in a request header ("string did not match the expected pattern").
       // Blob adds a unique suffix server-side, so a generic name is fine.
-      const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" } as Record<string, string>)[file.type] || "jpg";
+      const ext = IMAGE_EXTENSIONS[file.type] || "jpg";
       const safePath = `uploads/photo.${ext}`;
 
       // Try direct-to-Blob (production). Returns 501 locally → fall back.

@@ -1,4 +1,4 @@
-import { isAuthed } from "@/lib/auth";
+import { adminRoute } from "@/lib/api";
 import { importPatientsFile } from "@/lib/importTests";
 
 // Access databases have a large fixed overhead, so the cap is generous.
@@ -8,11 +8,7 @@ const MAX_FILE_BYTES = 40 * 1024 * 1024;
 // folders (rows grouped by ID). Nothing is stored: the client previews the
 // folders and saves the chosen ones through POST /api/patients (which merges
 // by ID).
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const POST = adminRoute(async (request) => {
   let file: File | null = null;
   try {
     const form = await request.formData();
@@ -33,4 +29,4 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "could not parse file" }, { status: 422 });
   }
-}
+});

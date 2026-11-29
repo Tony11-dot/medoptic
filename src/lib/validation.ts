@@ -7,6 +7,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const isValidPhone = (v: string) => PHONE_RE.test(v.trim());
 export const isValidEmail = (v: string) => EMAIL_RE.test(v.trim());
 
+/** Who a phone number belongs to: its last 9 digits, so "050-123-4567" and
+ * "+972501234567" are the same caller. */
+export const phoneKey = (p: string) => p.replace(/\D/g, "").slice(-9);
+
+/** Who an ID number belongs to: its digits, so "012 345 678" and "012345678"
+ * are the same patient. Empty when it has none. */
+export const idKey = (id: string) => id.replace(/\D/g, "");
+
 import type { ReminderChannel } from "./types";
 
 export interface AppointmentInput {

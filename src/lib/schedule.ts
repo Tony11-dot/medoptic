@@ -207,10 +207,38 @@ export function busyIntervals(appointments: Appointment[], opts?: BusyOptions): 
     if (opts?.excludeId && a.id === opts.excludeId) continue;
     const start = Date.parse(a.appointmentAt);
     if (Number.isNaN(start)) continue;
-    const minutes = a.durationMinutes ?? opts?.durationByService?.(a.service) ?? DEFAULT_DURATION_MINUTES;
+    const minutes = appointmentDuration(a, opts?.durationByService);
     out.push({ start, end: start + minutes * 60_000 });
   }
   return out;
+}
+
+/** How long an appointment lasts: its own snapshot, else its service's
+ * configured length (appointments stored before the snapshot existed), else
+ * the default. */
+export function appointmentDuration(
+  a: Pick<Appointment, "durationMinutes" | "service">,
+  durationByService?: (serviceId: string) => number | undefined,
+): number {
+  return a.durationMinutes ?? durationByService?.(a.service) ?? DEFAULT_DURATION_MINUTES;
+}
+
+/** Whether `iso` is a slot the grid offers right now for an appointment of
+ * `durationMin`, against `appointments` (leaving out `excludeId`, the one
+ * being moved). Run it inside the DB mutation so check-and-write is atomic. */
+export function isFreeSlot(
+  iso: string,
+  appointments: Appointment[],
+  durationMin: number,
+  context: { settings: BookingSettings; vacations: VacationRange[]; durationByService: (id: string) => number | undefined },
+  opts: { excludeId?: string; now?: number } = {},
+): boolean {
+  const now = opts.now ?? Date.now();
+  const busy = busyIntervals(appointments, {
+    excludeId: opts.excludeId,
+    durationByService: context.durationByService,
+  }).filter((b) => b.end >= now);
+  return isOfferedSlot(iso, context.settings, durationMin, busy, now, context.vacations);
 }
 
 /** True when a slot starting at `startMs` for `durationMin` hits a busy interval. */

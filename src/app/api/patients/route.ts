@@ -1,51 +1,37 @@
 import { randomUUID } from "crypto";
 import { getPatients, updatePatients } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
-import { sanitizePatientInput } from "@/lib/patient";
+import { adminRoute, readJson } from "@/lib/api";
+import { mergeExams, sanitizePatientInput } from "@/lib/patient";
+import { idKey } from "@/lib/validation";
 import type { Patient } from "@/lib/types";
 
 // Patient folders hold medical data — every method is admin-only.
 
 // GET — all folders, newest first.
-export async function GET() {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = adminRoute(async () => {
   const list = await getPatients();
   list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ patients: list });
-}
+});
 
 // POST — create a folder, or merge into an existing one with the same ID
 // number (so importing / re-adding the same person appends tests instead of
 // creating a duplicate folder).
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const POST = adminRoute(async (request) => {
+  const read = await readJson(request);
+  if ("error" in read) return read.error;
 
-  const parsed = sanitizePatientInput(body);
+  const parsed = sanitizePatientInput(read.body);
   if (!parsed.ok) {
     return Response.json({ error: parsed.error }, { status: 422 });
   }
 
   let result: Patient | undefined;
-  const key = parsed.value.idNumber.replace(/\D/g, "");
+  const key = idKey(parsed.value.idNumber);
   await updatePatients((list) => {
-    const existing = key ? list.find((p) => p.idNumber.replace(/\D/g, "") === key) : undefined;
+    const existing = key ? list.find((p) => idKey(p.idNumber) === key) : undefined;
     if (existing) {
-      // Merge: append the new exams, backfill a missing birth date.
-      result = {
-        ...existing,
-        birthDate: existing.birthDate || parsed.value.birthDate,
-        exams: [...existing.exams, ...parsed.value.exams],
-      };
+      result = mergeExams(existing, parsed.value);
       return list.map((p) => (p.id === existing.id ? result! : p));
     }
     result = { id: randomUUID(), createdAt: new Date().toISOString(), ...parsed.value };
@@ -53,4 +39,4 @@ export async function POST(request: Request) {
   });
 
   return Response.json({ patient: result }, { status: 201 });
-}
+});

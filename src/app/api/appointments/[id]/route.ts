@@ -1,8 +1,8 @@
-import { randomUUID } from "crypto";
-import { getServices, updateAppointments, logActivity } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
-import { notifyCustomer, notifyAdminCancelled, notifyAdminRescheduled, notifyAdminDeclined, resolveServiceLabel } from "@/lib/notify";
-import { busyIntervals, durationResolver, overlapsBusy, zonedToUtc, DEFAULT_DURATION_MINUTES } from "@/lib/schedule";
+import { getServices, updateAppointments } from "@/lib/db";
+import { adminRoute, readJson } from "@/lib/api";
+import { cancelAppointment, logAppointmentEvent, stampNotified } from "@/lib/appointments";
+import { notifyCustomer, notifyAdminRescheduled, notifyAdminDeclined, resolveServiceLabel } from "@/lib/notify";
+import { appointmentDuration, busyIntervals, durationResolver, overlapsBusy, zonedToUtc } from "@/lib/schedule";
 import type { Appointment, AppointmentStatus } from "@/lib/types";
 
 // A datetime-local value has no timezone. The admin thinks in shop (Israel)
@@ -24,22 +24,12 @@ const VALID: AppointmentStatus[] = ["pending", "approved", "declined"];
 // check-and-write stays atomic.
 class SlotTakenError extends Error {}
 
-// PATCH — approve/decline an appointment and (placeholder) notify the customer.
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+// PATCH — approve, decline or move an appointment, and tell the customer.
+export const PATCH = adminRoute<{ id: string }>(async (request, { params }) => {
   const { id } = await params;
-
-  let body: { status?: string; reason?: string; appointmentAt?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+  const read = await readJson<{ status?: string; reason?: string; appointmentAt?: string }>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const status = body.status as AppointmentStatus;
   if (!VALID.includes(status)) {
@@ -62,8 +52,7 @@ export async function PATCH(
       list.map((a) => {
         if (a.id !== id) return a;
         previousAppointmentAt = a.appointmentAt;
-        const durationMinutes =
-          a.durationMinutes ?? byService(a.service) ?? DEFAULT_DURATION_MINUTES;
+        const durationMinutes = appointmentDuration(a, byService);
         if (appointmentAt && status !== "declined") {
           const busy = busyIntervals(list, { excludeId: id, durationByService: byService });
           if (overlapsBusy(busy, Date.parse(appointmentAt), durationMinutes)) {
@@ -92,20 +81,15 @@ export async function PATCH(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Fire the (placeholder) notification for decisions, then record it.
   let notification = null;
   if (status === "approved" || status === "declined") {
-    const result = await notifyCustomer(updated);
-    const stamped = { ...updated, notifiedAt: new Date().toISOString() };
-    await updateAppointments((list) => list.map((a) => (a.id === id ? stamped : a)));
-    updated = stamped;
-    notification = result;
+    notification = await notifyCustomer(updated);
+    updated = { ...updated, notifiedAt: await stampNotified(id) };
   }
 
   // A reschedule (the confirmed slot moved) gets its own office alert, distinct
-  // from the approve/decline one above. Must be awaited — on a serverless
-  // invocation the runtime can freeze/kill the function right after the
-  // response is sent, so an un-awaited send here would silently never go out.
+  // from the approve/decline one above. Awaited: a serverless function can be
+  // frozen the moment the response is sent.
   const serviceLabel = resolveServiceLabel(services, updated.service);
   const isReschedule =
     status === "approved" &&
@@ -118,66 +102,24 @@ export async function PATCH(
     await notifyAdminDeclined(updated, serviceLabel);
   }
 
-  // Record the event in the admin activity log — awaited for the same reason
-  // as the notifications above.
-  await logActivity({
-    id: randomUUID(),
-    at: new Date().toISOString(),
-    type: isReschedule ? "rescheduled" : status === "declined" ? "declined" : "approved",
-    appointmentId: updated.id,
-    firstName: updated.firstName,
-    lastName: updated.lastName,
-    phone: updated.phone,
-    email: updated.email,
-    service: updated.service,
-    serviceLabel,
-    appointmentAt: updated.appointmentAt,
-    previousAppointmentAt: isReschedule ? previousAppointmentAt : undefined,
-    by: "admin",
-    reason: updated.decisionReason,
-  });
+  await logAppointmentEvent(
+    isReschedule ? "rescheduled" : status === "declined" ? "declined" : "approved",
+    updated,
+    "admin",
+    {
+      serviceLabel,
+      previousAppointmentAt: isReschedule ? previousAppointmentAt : undefined,
+      reason: updated.decisionReason,
+    },
+  );
 
   return Response.json({ appointment: updated, notification });
-}
+});
 
 // DELETE — remove an appointment (admin only).
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const DELETE = adminRoute<{ id: string }>(async (_request, { params }) => {
   const { id } = await params;
-  let removed: Appointment | undefined;
-  await updateAppointments((list) => {
-    removed = list.find((a) => a.id === id);
-    return list.filter((a) => a.id !== id);
-  });
+  const removed = await cancelAppointment(id, "admin", await getServices());
   if (!removed) return Response.json({ error: "Not found" }, { status: 404 });
-
-  // Office alert for an admin-initiated cancel. Must be awaited — on a
-  // serverless invocation the runtime can freeze/kill the function right
-  // after the response is sent, so an un-awaited send here would silently
-  // never go out.
-  const services = await getServices();
-  const serviceLabel = resolveServiceLabel(services, removed.service);
-  await notifyAdminCancelled(removed, serviceLabel, "admin");
-
-  await logActivity({
-    id: randomUUID(),
-    at: new Date().toISOString(),
-    type: "cancelled",
-    appointmentId: removed.id,
-    firstName: removed.firstName,
-    lastName: removed.lastName,
-    phone: removed.phone,
-    email: removed.email,
-    service: removed.service,
-    serviceLabel,
-    appointmentAt: removed.appointmentAt,
-    by: "admin",
-  });
-
   return Response.json({ ok: true });
-}
+});

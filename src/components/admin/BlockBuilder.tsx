@@ -15,6 +15,7 @@ import { StyleToolbar } from "@/components/admin/StyleToolbar";
 import { AlignIcon } from "@/components/admin/AlignIcon";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { emptyLocalized } from "@/lib/localized";
 
 const TYPES: BlockType[] = ["heading", "paragraph", "image", "button"];
 const WIDTHS: BlockWidth[] = ["narrow", "medium", "wide", "full"];
@@ -132,7 +133,7 @@ export function BlockBuilder({
                 <>
                   <LocalizedField
                     label={b.type === "button" ? "Button label" : b.type === "heading" ? "Heading text" : "Text"}
-                    value={b.text ?? { he: "", en: "", ru: "" }}
+                    value={b.text ?? emptyLocalized()}
                     onChange={(text) => update(b.id, { text })}
                     textarea={b.type === "paragraph"}
                   />

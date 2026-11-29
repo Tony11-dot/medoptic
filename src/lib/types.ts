@@ -165,7 +165,7 @@ export interface Appointment {
   /** Set when an admin approves/declines; reason used for declines. */
   decisionAt?: string;
   decisionReason?: string;
-  /** Records that a (placeholder) notification was dispatched. */
+  /** When the customer was last sent a notification about this appointment. */
   notifiedAt?: string;
   /** Records that the day-before reminder was sent. */
   remindedAt?: string;
@@ -372,6 +372,30 @@ export interface SiteContent {
   /** Section ids hidden from the page + nav (managed in admin → Sections). */
   hiddenSections?: string[];
 }
+
+/** How an admin's partial save of each content field lands: "merge" lays the
+ * section sent over the stored one, "replace" takes the value sent whole (or
+ * keeps the stored one when none is sent). Every field must be listed — a
+ * field added to SiteContent without one doesn't compile, so it can never be
+ * silently left unsaved. */
+export const CONTENT_MERGE: { [K in keyof SiteContent]-?: "merge" | "replace" } = {
+  hero: "merge",
+  team: "merge",
+  footer: "merge",
+  styles: "replace",
+  blocks: "replace",
+  blocksPosition: "replace",
+  gallery: "replace",
+  essays: "replace",
+  backgrounds: "replace",
+  reviews: "replace",
+  googlePlaceId: "replace",
+  showGoogleReviews: "replace",
+  googleRating: "replace",
+  googleReviewCount: "replace",
+  sectionOrder: "replace",
+  hiddenSections: "replace",
+};
 
 export const SERVICE_TYPES: ServiceType[] = [
   "eye_test",

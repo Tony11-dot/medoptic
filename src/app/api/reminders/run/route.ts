@@ -1,5 +1,7 @@
 import { getAppointments, updateAppointments } from "@/lib/db";
 import { isAuthed } from "@/lib/auth";
+import { unauthorized } from "@/lib/api";
+import { isUpcoming } from "@/lib/appointments";
 import { notifyReminder } from "@/lib/notify";
 
 // How far ahead an appointment must be to get the "day before" reminder. With a
@@ -14,20 +16,19 @@ async function run(request: Request) {
   const secret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
   const fromCron = !!secret && authHeader === `Bearer ${secret}`;
-  if (!fromCron && !(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!fromCron && !(await isAuthed())) return unauthorized();
 
   const now = Date.now();
   const windowMs = WINDOW_HOURS * 60 * 60 * 1000;
   const list = await getAppointments();
 
-  const due = list.filter((a) => {
-    if (a.status !== "approved" || a.remindedAt || !a.appointmentAt) return false;
-    const at = new Date(a.appointmentAt).getTime();
-    if (isNaN(at)) return false;
-    return at > now && at - now <= windowMs;
-  });
+  const due = list.filter(
+    (a) =>
+      a.status === "approved" &&
+      !a.remindedAt &&
+      isUpcoming(a, now) &&
+      Date.parse(a.appointmentAt!) - now <= windowMs,
+  );
 
   const sent: { id: string; to: string; channels: string[] }[] = [];
   for (const appt of due) {

@@ -1,5 +1,6 @@
 // Shared helpers for the custom content blocks (admin block builder + site).
 import type { Block, BlockType, BlockWidth, BlocksPosition } from "./types";
+import { emptyLocalized } from "./localized";
 
 // Max-width per width option. Always w-full first so blocks fill the screen on
 // phones, then cap on larger screens — keeps every device looking natural.
@@ -41,7 +42,7 @@ export function newBlock(type: BlockType, id: string): Block {
   return {
     id,
     type,
-    text: type === "image" ? undefined : { he: "", en: "", ru: "" },
+    text: type === "image" ? undefined : emptyLocalized(),
     image: type === "image" ? "" : undefined,
     href: type === "button" ? "#book" : undefined,
     style: {},

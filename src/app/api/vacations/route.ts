@@ -1,5 +1,5 @@
 import { getVacations, updateVacations } from "@/lib/db";
-import { isAuthed } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 import { parseVacations } from "@/lib/schedule";
 
 // GET — admin-declared closure ranges. Public: the booking picker reads it to
@@ -10,16 +10,10 @@ export async function GET() {
 }
 
 // PUT — replace the closure ranges (admin only).
-export async function PUT(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const PUT = adminRoute(async (request) => {
+  const read = await readJson(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const vacations = parseVacations(body);
   if (!vacations) {
@@ -28,4 +22,4 @@ export async function PUT(request: Request) {
 
   const saved = await updateVacations(() => vacations);
   return Response.json({ vacations: saved });
-}
+});

@@ -1,18 +1,12 @@
-import { isAuthed, checkPassword, setPassword } from "@/lib/auth";
+import { checkPassword, setPassword } from "@/lib/auth";
+import { adminRoute, readJson } from "@/lib/api";
 
 // POST — change the admin password. Requires an active admin session and the
 // current password. Body: { current: string, next: string }
-export async function POST(request: Request) {
-  if (!(await isAuthed())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  let body: { current?: string; next?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+export const POST = adminRoute(async (request) => {
+  const read = await readJson<{ current?: string; next?: string }>(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const current = String(body.current ?? "");
   const next = String(body.next ?? "");
@@ -26,4 +20,4 @@ export async function POST(request: Request) {
 
   await setPassword(next);
   return Response.json({ ok: true });
-}
+});
