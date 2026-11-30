@@ -2,6 +2,7 @@
 // (providers below); until credentials are set it logs the message
 // instead of throwing, so the admin approve/decline flow stays complete.
 import "server-only";
+import { emailMessage, mailTransport } from "./mail";
 import { BUSINESS_TZ } from "./schedule";
 import { maySendSms } from "./smsCeiling";
 import type { Appointment, ReminderChannel } from "./types";
@@ -254,7 +255,9 @@ async function sendSms(to: string, body: string): Promise<void> {
   const sender = process.env.SMS4FREE_SENDER ?? user;
   if (!key || !user || !pass || !sender) {
     // eslint-disable-next-line no-console
-    console.log(`[notify:sms (unconfigured) -> ${to}] ${body}`);
+    // Redacted on purpose: a message names the patient and the visit time, and
+    // server logs are not where health data belongs.
+    console.log(`[notify:sms (unconfigured)] not sent (${body.length} characters)`);
     return;
   }
   if (!(await maySendSms())) {
@@ -282,7 +285,7 @@ async function sendSms(to: string, body: string): Promise<void> {
     if (!res.ok || !(status > 0)) throw new Error(`sms4free status ${status}: ${message}`);
   } catch (e) {
     // eslint-disable-next-line no-console
-    console.error(`[notify:sms FAILED -> ${to}]`, e instanceof Error ? e.message : e);
+    console.error("[notify:sms FAILED]", e instanceof Error ? e.message : e);
   }
 }
 
@@ -291,19 +294,16 @@ async function sendEmail(to: string, subject: string, text: string, html?: strin
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) {
     // eslint-disable-next-line no-console
-    console.log(`[notify:email (unconfigured) -> ${to}] ${text}`);
+    // Redacted on purpose, as for SMS: no recipient, no contents.
+    console.log(`[notify:email (unconfigured)] not sent (${text.length} characters)`);
     return;
   }
   try {
-    const nodemailer = await import("nodemailer");
-    const transport = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user, pass },
-    });
-    await transport.sendMail({ from: `${BUSINESS.name} <${user}>`, to, subject, text, html });
+    const transport = await mailTransport(user, pass);
+    await transport.sendMail(emailMessage(BUSINESS.name, user, to, subject, text, html));
   } catch (e) {
     // eslint-disable-next-line no-console
-    console.error(`[notify:email FAILED -> ${to}]`, e instanceof Error ? e.message : e);
+    console.error("[notify:email FAILED]", e instanceof Error ? e.message : e);
   }
 }
 
