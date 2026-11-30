@@ -2,8 +2,9 @@ import "./env";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { advance, freshStore } from "./helpers";
-import { changePassword, login, LOGIN_FAILS_PER_IP, LOGIN_FAILS_TOTAL, LOGIN_WINDOW_SEC } from "../src/lib/auth";
-import { createSession, destroyAllSessions, destroySession, isValidSession, SESSION_SECONDS } from "../src/lib/session";
+import { addUser, listUsers, removeUser } from "../src/lib/adminUsers";
+import { changePassword, login, LOGIN_FAILS_PER_ACCOUNT, LOGIN_FAILS_PER_IP, LOGIN_FAILS_TOTAL, LOGIN_WINDOW_SEC } from "../src/lib/auth";
+import { createSession, destroySessionsOf, destroySession, isValidSession, sessionIdentity, SESSION_SECONDS, OWNER, OWNER_ID } from "../src/lib/session";
 
 const GOOD = "correct horse battery";
 
@@ -18,7 +19,7 @@ test("with no password configured nobody can sign in, and the log says why", asy
   const err = t.mock.method(console, "error", () => {});
   t.mock.method(console, "warn", () => {});
   for (const guess of ["medoptic24", "", "medoptic-session-ok", "undefined"]) {
-    assert.deepEqual(await login("1.1.1.1", guess), { ok: false, reason: "wrong" });
+    assert.deepEqual(await login("1.1.1.1", "", guess), { ok: false, reason: "wrong" });
   }
   assert.match(String(err.mock.calls[0].arguments[0]), /no admin password is configured/);
 });
@@ -26,24 +27,24 @@ test("with no password configured nobody can sign in, and the log says why", asy
 test("ADMIN_PASSWORD from the environment works, a near miss does not", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  assert.equal((await login("1.1.1.1", GOOD)).ok, true);
-  assert.equal((await login("1.1.1.1", GOOD + "x")).ok, false);
-  assert.equal((await login("1.1.1.1", GOOD.slice(0, -1))).ok, false);
+  assert.equal((await login("1.1.1.1", "", GOOD)).ok, true);
+  assert.equal((await login("1.1.1.1", "", GOOD + "x")).ok, false);
+  assert.equal((await login("1.1.1.1", "", GOOD.slice(0, -1))).ok, false);
 });
 
 test("ADMIN_DEV_PASSWORD is not a way in any more", async (t) => {
   t.mock.method(console, "warn", () => {});
   t.mock.method(console, "error", () => {});
   process.env.ADMIN_DEV_PASSWORD = "dev-backdoor";
-  assert.equal((await login("1.1.1.1", "dev-backdoor")).ok, false);
+  assert.equal((await login("1.1.1.1", "", "dev-backdoor")).ok, false);
   delete process.env.ADMIN_DEV_PASSWORD;
 });
 
 // ---- sessions ---------------------------------------------------------------
 
 test("each login gets a different random 64-hex id", async () => {
-  const a = await createSession();
-  const b = await createSession();
+  const a = await createSession(OWNER);
+  const b = await createSession(OWNER);
   assert.match(a, /^[0-9a-f]{64}$/);
   assert.notEqual(a, b);
   assert.equal(await isValidSession(a), true);
@@ -51,14 +52,14 @@ test("each login gets a different random 64-hex id", async () => {
 });
 
 test("made-up or malformed ids are not sessions", async () => {
-  await createSession();
+  await createSession(OWNER);
   for (const bad of [undefined, "", "medoptic-session-ok", "0".repeat(64), "z".repeat(64)]) {
     assert.equal(await isValidSession(bad), false);
   }
 });
 
 test("a session expires after 8 hours", async () => {
-  const token = await createSession();
+  const token = await createSession(OWNER);
   advance(SESSION_SECONDS - 1);
   assert.equal(await isValidSession(token), true);
   advance(2);
@@ -66,8 +67,8 @@ test("a session expires after 8 hours", async () => {
 });
 
 test("logout ends only that session", async () => {
-  const a = await createSession();
-  const b = await createSession();
+  const a = await createSession(OWNER);
+  const b = await createSession(OWNER);
   await destroySession(a);
   assert.equal(await isValidSession(a), false);
   assert.equal(await isValidSession(b), true);
@@ -75,15 +76,15 @@ test("logout ends only that session", async () => {
 
 test("Redis holds a hash of the id, not the id", async () => {
   const store = await freshStore();
-  const token = await createSession();
+  const token = await createSession(OWNER);
   const keys = await store.keys("*");
   assert.equal(keys.length, 1);
   assert.ok(!keys[0].includes(token));
 });
 
-test("destroyAllSessions ends every session", async () => {
-  const tokens = [await createSession(), await createSession(), await createSession()];
-  await destroyAllSessions();
+test("destroySessionsOf ends every session", async () => {
+  const tokens = [await createSession(OWNER), await createSession(OWNER), await createSession(OWNER)];
+  await destroySessionsOf(OWNER_ID);
   for (const t of tokens) assert.equal(await isValidSession(t), false);
 });
 
@@ -92,22 +93,22 @@ test("destroyAllSessions ends every session", async () => {
 test("changing the password ends every old session and the new password works", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  const stolen = (await login("2.2.2.2", GOOD)) as { token: string };
-  const result = await changePassword("1.1.1.1", GOOD, "a brand new passphrase");
+  const stolen = (await login("2.2.2.2", "", GOOD)) as { token: string };
+  const result = await changePassword("1.1.1.1", OWNER, GOOD, "a brand new passphrase");
   assert.equal(result.ok, true);
   assert.equal(await isValidSession(stolen.token), false);
   assert.equal(await isValidSession((result as { token: string }).token), true);
   // The saved password now rules; the environment one no longer opens anything.
-  assert.equal((await login("1.1.1.1", "a brand new passphrase")).ok, true);
-  assert.equal((await login("1.1.1.1", GOOD)).ok, false);
+  assert.equal((await login("1.1.1.1", "", "a brand new passphrase")).ok, true);
+  assert.equal((await login("1.1.1.1", "", GOOD)).ok, false);
 });
 
 test("new passwords need 10 characters; the wrong current password is refused", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  assert.deepEqual(await changePassword("1.1.1.1", GOOD, "123456789"), { ok: false, reason: "too_short" });
-  assert.equal((await changePassword("1.1.1.1", GOOD, "1234567890")).ok, true);
-  assert.deepEqual(await changePassword("1.1.1.1", "nope", "another long one"), { ok: false, reason: "wrong_current" });
+  assert.deepEqual(await changePassword("1.1.1.1", OWNER, GOOD, "123456789"), { ok: false, reason: "too_short" });
+  assert.equal((await changePassword("1.1.1.1", OWNER, GOOD, "1234567890")).ok, true);
+  assert.deepEqual(await changePassword("1.1.1.1", OWNER, "nope", "another long one"), { ok: false, reason: "wrong_current" });
 });
 
 // ---- login rate limit -------------------------------------------------------
@@ -116,11 +117,11 @@ test("10 failures from one IP lock that IP out, even for the right password", as
   const warn = t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
   for (let i = 0; i < LOGIN_FAILS_PER_IP; i++) {
-    assert.deepEqual(await login("9.9.9.9", "wrong" + i), { ok: false, reason: "wrong" });
+    assert.deepEqual(await login("9.9.9.9", "", "wrong" + i), { ok: false, reason: "wrong" });
   }
-  assert.deepEqual(await login("9.9.9.9", GOOD), { ok: false, reason: "locked" });
+  assert.deepEqual(await login("9.9.9.9", "", GOOD), { ok: false, reason: "locked" });
   // Another address is unaffected.
-  assert.equal((await login("8.8.8.8", GOOD)).ok, true);
+  assert.equal((await login("8.8.8.8", "", GOOD)).ok, true);
   // One log line per failed attempt, never containing the password.
   const lines = warn.mock.calls.map((c) => String(c.arguments[0]));
   assert.equal(lines.filter((l) => l.includes("failed login")).length, LOGIN_FAILS_PER_IP);
@@ -130,31 +131,130 @@ test("10 failures from one IP lock that IP out, even for the right password", as
 test("the lock ends after 15 minutes", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  for (let i = 0; i < LOGIN_FAILS_PER_IP; i++) await login("9.9.9.9", "x");
-  assert.equal((await login("9.9.9.9", GOOD)).ok, false);
+  for (let i = 0; i < LOGIN_FAILS_PER_IP; i++) await login("9.9.9.9", "", "x");
+  assert.equal((await login("9.9.9.9", "", GOOD)).ok, false);
   advance(LOGIN_WINDOW_SEC + 1);
-  assert.equal((await login("9.9.9.9", GOOD)).ok, true);
+  assert.equal((await login("9.9.9.9", "", GOOD)).ok, true);
 });
 
 test("a successful login clears that IP's failures", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  for (let i = 0; i < LOGIN_FAILS_PER_IP - 1; i++) await login("9.9.9.9", "x");
-  assert.equal((await login("9.9.9.9", GOOD)).ok, true);
-  for (let i = 0; i < LOGIN_FAILS_PER_IP - 1; i++) await login("9.9.9.9", "x");
-  assert.equal((await login("9.9.9.9", GOOD)).ok, true);
+  for (let i = 0; i < LOGIN_FAILS_PER_IP - 1; i++) await login("9.9.9.9", "", "x");
+  assert.equal((await login("9.9.9.9", "", GOOD)).ok, true);
+  for (let i = 0; i < LOGIN_FAILS_PER_IP - 1; i++) await login("9.9.9.9", "", "x");
+  assert.equal((await login("9.9.9.9", "", GOOD)).ok, true);
 });
 
 test("a global ceiling stops a spread-out attack across many IPs", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  for (let i = 0; i < LOGIN_FAILS_TOTAL; i++) await login(`10.0.${Math.floor(i / 5)}.${i % 5}`, "x");
-  assert.deepEqual(await login("7.7.7.7", GOOD), { ok: false, reason: "locked" });
+  for (let i = 0; i < LOGIN_FAILS_TOTAL; i++) await login(`10.0.${Math.floor(i / 5)}.${i % 5}`, "", "x");
+  assert.deepEqual(await login("7.7.7.7", "", GOOD), { ok: false, reason: "locked" });
 });
 
 test("guessing the current password on the change form counts toward the lock", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
-  for (let i = 0; i < LOGIN_FAILS_PER_IP; i++) await changePassword("9.9.9.9", "x", "a long enough one");
-  assert.deepEqual(await changePassword("9.9.9.9", GOOD, "a long enough one"), { ok: false, reason: "locked" });
+  for (let i = 0; i < LOGIN_FAILS_PER_IP; i++) await changePassword("9.9.9.9", OWNER, "x", "a long enough one");
+  assert.deepEqual(await changePassword("9.9.9.9", OWNER, GOOD, "a long enough one"), { ok: false, reason: "locked" });
+});
+
+// ---- per-user admin accounts -------------------------------------------------
+
+const ana = { name: "Ana Cohen", email: "Ana@Example.com", password: "ana's long password" };
+
+test("the owner adds a user; that user signs in with email + password and the owner password still works", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  const added = await addUser(ana, OWNER.name);
+  assert.equal(added.ok, true);
+  const user = await login("1.1.1.1", " ana@example.com ", ana.password); // case/space-insensitive email
+  assert.equal(user.ok, true);
+  const me = await sessionIdentity((user as { token: string }).token);
+  assert.deepEqual(me, { id: (added as { user: { id: string } }).user.id, name: "Ana Cohen", isOwner: false });
+  // The owner is unaffected, and a user's password is not the owner password.
+  const owner = await login("1.1.1.1", "", GOOD);
+  assert.deepEqual(await sessionIdentity((owner as { token: string }).token), OWNER);
+  assert.equal((await login("1.1.1.1", "", ana.password)).ok, false);
+  assert.equal((await login("1.1.1.1", ana.email, GOOD)).ok, false);
+});
+
+test("sessions made before per-user accounts (no user id stored) are the owner's", async () => {
+  const store = await freshStore();
+  const token = "cd".repeat(32);
+  const { createHash } = await import("node:crypto");
+  await store.set("session:" + createHash("sha256").update(token).digest("hex"), { createdAt: "2026-11-29T00:00:00Z" });
+  assert.deepEqual(await sessionIdentity(token), OWNER);
+});
+
+test("user rules: name, email, 10-character password, no duplicates; the hash never leaves the store layer", async () => {
+  const store = await freshStore();
+  assert.deepEqual(await addUser({ ...ana, name: "  " }, "o"), { ok: false, reason: "invalid_name" });
+  assert.deepEqual(await addUser({ ...ana, email: "nope" }, "o"), { ok: false, reason: "invalid_email" });
+  assert.deepEqual(await addUser({ ...ana, password: "123456789" }, "o"), { ok: false, reason: "too_short" });
+  assert.equal((await addUser(ana, "o")).ok, true);
+  assert.deepEqual(await addUser({ ...ana, email: "ANA@example.com" }, "o"), { ok: false, reason: "exists" });
+  const listed = await listUsers();
+  assert.equal(listed.length, 1);
+  assert.deepEqual(Object.keys(listed[0]).sort(), ["createdAt", "createdBy", "email", "id", "name"]);
+  // Stored salted-and-hashed: the password itself is nowhere in Redis.
+  for (const k of await store.keys("*")) assert.ok(!JSON.stringify(await store.get(k)).includes(ana.password));
+});
+
+test("removing a user ends their sessions and shuts the door; other sessions stay", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  const { user } = (await addUser(ana, "o")) as { user: { id: string } };
+  const anaSession = (await login("1.1.1.1", ana.email, ana.password)) as { token: string };
+  const ownerSession = (await login("1.1.1.1", "", GOOD)) as { token: string };
+  assert.equal(await removeUser(user.id), true);
+  assert.equal(await isValidSession(anaSession.token), false);
+  assert.equal(await isValidSession(ownerSession.token), true);
+  assert.equal((await login("1.1.1.1", ana.email, ana.password)).ok, false);
+  assert.equal(await removeUser(user.id), false);
+});
+
+test("a user's password change ends only that user's sessions", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  const { user } = (await addUser(ana, "o")) as { user: { id: string } };
+  const who = { id: user.id, name: ana.name, isOwner: false };
+  const old = (await login("1.1.1.1", ana.email, ana.password)) as { token: string };
+  const ownerSession = (await login("1.1.1.1", "", GOOD)) as { token: string };
+  assert.deepEqual(await changePassword("1.1.1.1", who, "wrong one", "a brand new passphrase"), { ok: false, reason: "wrong_current" });
+  const changed = await changePassword("1.1.1.1", who, ana.password, "a brand new passphrase");
+  assert.equal(changed.ok, true);
+  assert.equal(await isValidSession(old.token), false);
+  assert.equal(await isValidSession((changed as { token: string }).token), true);
+  assert.equal(await isValidSession(ownerSession.token), true);
+  assert.equal((await login("1.1.1.1", ana.email, ana.password)).ok, false);
+  assert.equal((await login("1.1.1.1", ana.email, "a brand new passphrase")).ok, true);
+});
+
+test("an owner password change no longer signs the users out", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  await addUser(ana, "o");
+  const anaSession = (await login("1.1.1.1", ana.email, ana.password)) as { token: string };
+  await changePassword("1.1.1.1", OWNER, GOOD, "a brand new passphrase");
+  assert.equal(await isValidSession(anaSession.token), true);
+});
+
+test("limits are per account: spread-out failures lock one account, not the others", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  await addUser(ana, "o");
+  for (let i = 0; i < LOGIN_FAILS_PER_ACCOUNT; i++) await login(`10.1.0.${i}`, ana.email, "nope");
+  assert.deepEqual(await login("3.3.3.3", ana.email, ana.password), { ok: false, reason: "locked" });
+  assert.equal((await login("3.3.3.3", "", GOOD)).ok, true); // the owner is a different account
+});
+
+test("failed logins for unknown emails are counted too, and say nothing about which emails exist", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  await addUser(ana, "o");
+  assert.deepEqual(await login("4.4.4.4", "ghost@example.com", "whatever long"), { ok: false, reason: "wrong" });
+  assert.deepEqual(await login("4.4.4.4", ana.email, "whatever long"), { ok: false, reason: "wrong" });
+  const lines = warn.mock.calls.map((c) => String(c.arguments[0]));
+  assert.ok(lines.every((l) => !l.includes("ghost") && !l.toLowerCase().includes("ana@")));
 });

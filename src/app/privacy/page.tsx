@@ -59,9 +59,14 @@ const SECTIONS: LegalSection[] = [
     heading: { he: "אבטחה ושמירת מידע", en: "Security and retention", ru: "Безопасность и хранение" },
     body: [
       {
-        he: "הגישה למערכת הניהול מוגנת בסיסמה ומוגבלת לצוות MEDOPTIC. פרטי תורים נשמרים כל עוד הם נחוצים לניהול השירות, ותיקים רפואיים נשמרים בהתאם לדרישות החוק.",
-        en: "Access to the admin system is password-protected and limited to MEDOPTIC staff. Appointment details are kept only as long as needed to run the service, and clinical records are kept as required by law.",
-        ru: "Доступ к системе управления защищён паролем и ограничен персоналом MEDOPTIC. Данные о записях хранятся столько, сколько нужно для работы сервиса, а медицинские записи — в соответствии с требованиями закона.",
+        he: "הגישה למערכת הניהול מוגנת בסיסמה אישית ומוגבלת לצוות MEDOPTIC. פרטי תורים נשמרים כל עוד הם נחוצים לניהול השירות, ותיקים רפואיים נשמרים בהתאם לדרישות החוק.",
+        en: "Access to the admin system is protected by personal passwords and limited to MEDOPTIC staff. Appointment details are kept only as long as needed to run the service, and clinical records are kept as required by law.",
+        ru: "Доступ к системе управления защищён личными паролями и ограничен персоналом MEDOPTIC. Данные о записях хранятся столько, сколько нужно для работы сервиса, а медицинские записи — в соответствии с требованиями закона.",
+      },
+      {
+        he: "תקופות שמירה: תיקי מטופלים (פרטים ובדיקות) נשמרים עד שהם נמחקים, על פי בקשתכם או כנדרש בחוק. יומן הגישה לתיקי מטופלים, שמתעד איזה איש צוות פתח או שינה תיק ומתי (ללא תוכן התיק), נשמר 400 יום. עותקי גיבוי יומיים של רשימת המטופלים נשמרים 14 יום ואז נמחקים אוטומטית.",
+        en: "Retention periods: patient files (details and exams) are kept until they are deleted, at your request or as the law requires. The patient access log, which records which staff member opened or changed a file and when (never the file's contents), is kept for 400 days. Daily backup copies of the patient list are kept for 14 days and then deleted automatically.",
+        ru: "Сроки хранения: карты пациентов (данные и обследования) хранятся до удаления — по вашей просьбе или по требованию закона. Журнал доступа к картам пациентов, в котором фиксируется, какой сотрудник открыл или изменил карту и когда (без содержимого карты), хранится 400 дней. Ежедневные резервные копии списка пациентов хранятся 14 дней и затем автоматически удаляются.",
       },
     ],
   },

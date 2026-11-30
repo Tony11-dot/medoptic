@@ -2,7 +2,7 @@
 // server. The rules for the id itself are in session.ts.
 import "server-only";
 import { cookies } from "next/headers";
-import { SESSION_SECONDS, destroySession, isValidSession } from "./session";
+import { SESSION_SECONDS, destroySession, sessionIdentity, type AdminIdentity } from "./session";
 
 export const SESSION_COOKIE = "medoptic_admin";
 
@@ -24,7 +24,12 @@ export async function endSession(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
+/** The admin behind this request's session cookie, or null when not signed in. */
+export async function currentAdmin(): Promise<AdminIdentity | null> {
+  return sessionIdentity((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
 /** True when the request carries a live admin session. */
 export async function isAuthed(): Promise<boolean> {
-  return isValidSession((await cookies()).get(SESSION_COOKIE)?.value);
+  return (await currentAdmin()) !== null;
 }

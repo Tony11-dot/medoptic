@@ -36,7 +36,7 @@ npm start
   the data layer and edited per-language in the admin.
 
 ### Admin dashboard (`/admin`)
-- **Login** — the admin password (set in Settings; `ADMIN_PASSWORD` until one is set)
+- **Login** — the owner signs in with the admin password and no email (set in Settings; `ADMIN_PASSWORD` until one is set); the owner adds staff logins (name, email, password) under Admin users
 - **Overview** — pending / approved-this-month / products / total stat cards
 - **Appointments** — table with status & service filters, search, approve/decline
   (with custom decline reason), **bulk actions**, details modal. Approving or

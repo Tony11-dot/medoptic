@@ -9,7 +9,7 @@ const MAX_FILE_BYTES = 40 * 1024 * 1024;
 // folders (rows grouped by ID). Nothing is stored: the client previews the
 // folders and saves the chosen ones through POST /api/patients (which merges
 // by ID).
-export const POST = adminRoute(async (request) => {
+export const POST = adminRoute(async (request, _context, admin) => {
   let file: File | null = null;
   try {
     const form = await request.formData();
@@ -29,6 +29,6 @@ export const POST = adminRoute(async (request) => {
   } catch {
     return Response.json({ error: "could not parse file" }, { status: 422 });
   }
-  await logPatientAccess(request, "import", { count: result.patients.length });
+  await logPatientAccess(request, admin, "import", { count: result.patients.length });
   return Response.json(result);
 });

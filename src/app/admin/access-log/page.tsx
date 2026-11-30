@@ -84,6 +84,7 @@ export default function AccessLogPage() {
             <thead className="text-xs text-muted">
               <tr>
                 <th className="p-3 text-start">{a.time}</th>
+                <th className="p-3 text-start">{a.admin}</th>
                 <th className="p-3 text-start">{a.action}</th>
                 <th className="p-3 text-start">{a.folder}</th>
                 <th className="p-3 text-start">{a.ip}</th>
@@ -93,6 +94,7 @@ export default function AccessLogPage() {
               {entries.map((e, i) => (
                 <tr key={`${e.at}-${i}`} className="border-t border-line">
                   <td className="whitespace-nowrap p-3">{fmt(e.at)}</td>
+                  <td className="p-3">{e.adminName ?? "—"}</td>
                   <td className="p-3 font-semibold">{a.actions[e.action]}</td>
                   <td className="p-3 font-mono text-xs">
                     {e.folderId ?? (e.count !== undefined ? `${e.count} ${a.allFolders}` : "—")}
