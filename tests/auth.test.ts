@@ -11,6 +11,7 @@ const GOOD = "correct horse battery";
 beforeEach(async () => {
   await freshStore();
   delete process.env.ADMIN_PASSWORD;
+  delete process.env.ADMIN_RESET_CODE;
 });
 
 // ---- no built-in credentials ------------------------------------------------
@@ -258,3 +259,56 @@ test("failed logins for unknown emails are counted too, and say nothing about wh
   const lines = warn.mock.calls.map((c) => String(c.arguments[0]));
   assert.ok(lines.every((l) => !l.includes("ghost") && !l.toLowerCase().includes("ana@")));
 });
+
+// ---- owner reset from Vercel ------------------------------------------------
+
+test("a saved owner password wins over ADMIN_PASSWORD until a reset code is set", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  const first = await login("1.1.1.1", "", GOOD);
+  assert.equal(first.ok, true);
+  const saved = "a different saved password";
+  const changed = await changePassword("1.1.1.1", OWNER, GOOD, saved);
+  assert.equal(changed.ok, true);
+  // ADMIN_PASSWORD alone no longer opens it.
+  assert.equal((await login("1.1.1.2", "", GOOD)).ok, false);
+  // With a reset code, ADMIN_PASSWORD gets in once, the saved password goes, old owner sessions end.
+  const before = changed.ok ? changed.token : "";
+  process.env.ADMIN_RESET_CODE = "reset-one";
+  assert.equal((await login("1.1.1.3", "", GOOD)).ok, true);
+  assert.equal(await isValidSession(before), false);
+  assert.equal((await login("1.1.1.4", "", saved)).ok, false);
+  assert.equal((await login("1.1.1.4", "", GOOD)).ok, true);
+});
+
+test("a reset code works once, needs ADMIN_PASSWORD, and a new code works again", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  await login("1.1.1.1", "", GOOD);
+  await changePassword("1.1.1.1", OWNER, GOOD, "saved password one");
+  process.env.ADMIN_RESET_CODE = "reset-one";
+  // A wrong password never triggers the reset.
+  assert.equal((await login("1.1.1.2", "", "not the env password")).ok, false);
+  assert.equal((await login("1.1.1.2", "", GOOD)).ok, true);
+  // Saved again after the reset: the same code doesn't reset a second time.
+  await changePassword("1.1.1.2", OWNER, GOOD, "saved password two");
+  assert.equal((await login("1.1.1.3", "", GOOD)).ok, false);
+  assert.equal((await login("1.1.1.3", "", "saved password two")).ok, true);
+  // A fresh code does.
+  process.env.ADMIN_RESET_CODE = "reset-two";
+  assert.equal((await login("1.1.1.4", "", GOOD)).ok, true);
+  assert.equal((await login("1.1.1.5", "", "saved password two")).ok, false);
+});
+
+test("a reset code without ADMIN_PASSWORD does nothing", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(console, "error", () => {});
+  process.env.ADMIN_PASSWORD = GOOD;
+  await login("1.1.1.1", "", GOOD);
+  await changePassword("1.1.1.1", OWNER, GOOD, "saved password one");
+  delete process.env.ADMIN_PASSWORD;
+  process.env.ADMIN_RESET_CODE = "reset-one";
+  assert.equal((await login("1.1.1.2", "", "")).ok, false);
+  assert.equal((await login("1.1.1.2", "", "saved password one")).ok, true);
+});
+
