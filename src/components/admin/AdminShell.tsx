@@ -15,6 +15,7 @@ const NAV = [
   { href: "/admin/vacation", key: "vacation", icon: "🏖" },
   { href: "/admin/activity", key: "activity", icon: "📜" },
   { href: "/admin/access-log", key: "accessLog", icon: "🔒" },
+  { href: "/admin/users", key: "users", icon: "👥", ownerOnly: true },
   { href: "/admin/tests", key: "tests", icon: "👁" },
   { href: "/admin/content", key: "content", icon: "✎" },
   { href: "/admin/sections", key: "sections", icon: "≣" },
@@ -28,6 +29,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { t } = useI18n();
   const [auth, setAuth] = useState<AuthState>("loading");
+  const [admin, setAdmin] = useState<{ name: string; isOwner: boolean } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -35,8 +37,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       .then((r) => r.json())
       .then((d) => {
         if (!active) return;
-        if (d.authed) setAuth("authed");
-        else {
+        if (d.authed) {
+          setAdmin(d.admin);
+          setAuth("authed");
+        } else {
           setAuth("denied");
           router.replace("/admin/login");
         }
@@ -63,6 +67,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Managing users is the owner's alone; everyone else doesn't see the entry.
+  const nav = NAV.filter((item) => !("ownerOnly" in item) || admin?.isOwner);
+
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
@@ -74,7 +81,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Logo />
         </Link>
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -89,6 +96,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto space-y-1">
+          {admin && (
+            <p className="truncate px-3 pb-1 text-xs text-muted">
+              {t.admin.signedInAs} {admin.name}
+            </p>
+          )}
           <div className="px-1 pb-2">
             <LanguageSwitcher />
           </div>
@@ -117,7 +129,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 md:hidden">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

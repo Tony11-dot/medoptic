@@ -1,23 +1,32 @@
-// Admin password and sign-in. There is no built-in password: the admin must
-// have set one from the panel (stored salted + hashed) or configured
-// ADMIN_PASSWORD. With neither, nobody can sign in. Sessions live in session.ts.
+// Admin sign-in. Two kinds of account:
+//  - the owner: the original admin password (saved from Settings, salted +
+//    hashed, else ADMIN_PASSWORD). It keeps working as it always has, so
+//    nobody is locked out when per-user accounts arrive. Signing in with no
+//    email means the owner.
+//  - admin users: name + email + password, added by the owner (adminUsers.ts).
+// There is no built-in password: with neither configured, nobody can sign in.
+// Sessions live in session.ts.
 import "server-only";
-import { scryptSync, randomBytes, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { getSettings, updateSettings } from "./db";
+import { findUserByEmail, findUserById, normalizeEmail, saveUser, userIdFor, type AdminUser } from "./adminUsers";
 import { MIN_PASSWORD_LENGTH } from "./passwordRules";
+import { hashPassword, newSalt, passwordMatches } from "./passwordHash";
 import { clearHits, countHit, hitsSoFar } from "./rateLimit";
-import { createSession, destroyAllSessions } from "./session";
+import { createSession, destroySessionsOf, OWNER, OWNER_ID, type AdminIdentity } from "./session";
 
-// Failed sign-ins allowed per IP, and across everyone, in one window.
+// Failed sign-ins allowed per IP, per account and across everyone, in one window.
+// The per-account limit stops a guesser who rotates IPs. It is higher than the
+// per-IP one so a single attacker is stopped by their IP first and can't lock
+// the real person out; only a spread-out attack reaches it (and then the
+// account is locked for 15 minutes, for everyone).
 export const LOGIN_FAILS_PER_IP = 10;
+export const LOGIN_FAILS_PER_ACCOUNT = 20;
 export const LOGIN_FAILS_TOTAL = 100;
 export const LOGIN_WINDOW_SEC = 15 * 60;
 const ipKey = (ip: string) => `login-fail:ip:${ip}`;
+const accountKey = (accountId: string) => `login-fail:acct:${accountId}`;
 const TOTAL_KEY = "login-fail:all";
-
-function hash(password: string, salt: string): string {
-  return scryptSync(password, salt, 64).toString("hex");
-}
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -27,68 +36,111 @@ function safeEqual(a: string, b: string): boolean {
 
 type PasswordCheck = "ok" | "wrong" | "unconfigured";
 
-/** Compare a password with the saved hash, else with ADMIN_PASSWORD. */
-async function checkPassword(password: string): Promise<PasswordCheck> {
+/** Compare with the owner's saved hash, else with ADMIN_PASSWORD. */
+async function checkOwnerPassword(password: string): Promise<PasswordCheck> {
   const s = await getSettings();
-  if (s.passwordSalt && s.passwordHash) {
-    const candidate = Buffer.from(hash(password, s.passwordSalt), "hex");
-    const stored = Buffer.from(s.passwordHash, "hex");
-    return candidate.length === stored.length && timingSafeEqual(candidate, stored) ? "ok" : "wrong";
-  }
+  if (s.passwordSalt && s.passwordHash) return passwordMatches(password, s.passwordSalt, s.passwordHash) ? "ok" : "wrong";
   const fromEnv = process.env.ADMIN_PASSWORD;
   if (!fromEnv) return "unconfigured";
   return safeEqual(password, fromEnv) ? "ok" : "wrong";
 }
 
-async function lockedOut(ip: string): Promise<boolean> {
-  const [fromIp, total] = await Promise.all([hitsSoFar(ipKey(ip)), hitsSoFar(TOTAL_KEY)]);
-  return fromIp >= LOGIN_FAILS_PER_IP || total >= LOGIN_FAILS_TOTAL;
+// Hashing a password for an unknown email too, so a missing account takes as
+// long to refuse as a wrong password does (no way to tell which emails exist).
+const DUMMY = { salt: newSalt(), hash: "00".repeat(64) };
+
+function checkUserPassword(user: AdminUser | null, password: string): PasswordCheck {
+  const target = user ?? DUMMY;
+  return passwordMatches(password, target.salt, target.hash) && user ? "ok" : "wrong";
 }
 
-async function recordFailure(ip: string): Promise<void> {
-  await Promise.all([countHit(ipKey(ip), LOGIN_WINDOW_SEC), countHit(TOTAL_KEY, LOGIN_WINDOW_SEC)]);
+/** The account an attempt is aimed at: the owner (no email) or the user with that email. */
+function accountIdFor(email: string): string {
+  return email ? userIdFor(email) : OWNER_ID;
 }
 
-export type LoginResult = { ok: true; token: string } | { ok: false; reason: "wrong" | "locked" };
+async function lockedOut(ip: string, accountId: string): Promise<boolean> {
+  const [fromIp, fromAccount, total] = await Promise.all([
+    hitsSoFar(ipKey(ip)),
+    hitsSoFar(accountKey(accountId)),
+    hitsSoFar(TOTAL_KEY),
+  ]);
+  return fromIp >= LOGIN_FAILS_PER_IP || fromAccount >= LOGIN_FAILS_PER_ACCOUNT || total >= LOGIN_FAILS_TOTAL;
+}
 
-/** Try to sign in. One log line per failure; the password is never logged. */
-export async function login(ip: string, password: string): Promise<LoginResult> {
-  if (await lockedOut(ip)) {
+async function recordFailure(ip: string, accountId: string): Promise<void> {
+  await Promise.all([
+    countHit(ipKey(ip), LOGIN_WINDOW_SEC),
+    countHit(accountKey(accountId), LOGIN_WINDOW_SEC),
+    countHit(TOTAL_KEY, LOGIN_WINDOW_SEC),
+  ]);
+}
+
+export type LoginResult = { ok: true; token: string; admin: AdminIdentity } | { ok: false; reason: "wrong" | "locked" };
+
+/** Try to sign in; an empty email means the owner. One log line per failure;
+ * the password and the email are never logged. */
+export async function login(ip: string, rawEmail: string, password: string): Promise<LoginResult> {
+  const email = normalizeEmail(rawEmail);
+  const accountId = accountIdFor(email);
+  if (await lockedOut(ip, accountId)) {
     console.warn(`[auth] login blocked: too many failed attempts (ip ${ip})`);
     return { ok: false, reason: "locked" };
   }
-  const check = await checkPassword(password);
-  if (check === "unconfigured") {
-    console.error("[auth] login refused: no admin password is configured (set ADMIN_PASSWORD or save one in Settings)");
+
+  let who: AdminIdentity = OWNER;
+  let check: PasswordCheck;
+  if (!email) {
+    check = await checkOwnerPassword(password);
+    if (check === "unconfigured") {
+      console.error("[auth] login refused: no admin password is configured (set ADMIN_PASSWORD or save one in Settings)");
+    }
+  } else {
+    const user = await findUserByEmail(email);
+    check = checkUserPassword(user, password);
+    if (user) who = { id: user.id, name: user.name, isOwner: false };
   }
+
   if (check !== "ok") {
     console.warn(`[auth] failed login (ip ${ip})`);
-    await recordFailure(ip);
+    await recordFailure(ip, accountId);
     return { ok: false, reason: "wrong" };
   }
-  await clearHits(ipKey(ip));
-  return { ok: true, token: await createSession() };
+  await Promise.all([clearHits(ipKey(ip)), clearHits(accountKey(accountId))]);
+  console.warn(`[auth] sign-in: ${who.isOwner ? "owner" : `user ${who.id}`} (ip ${ip})`);
+  return { ok: true, token: await createSession(who), admin: who };
 }
 
 export type ChangePasswordResult =
   | { ok: true; token: string }
   | { ok: false; reason: "too_short" | "wrong_current" | "locked" };
 
-/** Change the admin password. Every session ends, including the caller's, who
- * gets a fresh one so they aren't thrown out of the page they are on. A wrong
- * "current password" counts as a failed login: this form is a guessing door too. */
-export async function changePassword(ip: string, current: string, next: string): Promise<ChangePasswordResult> {
+/** Change the signed-in admin's own password. Every session of that person
+ * ends, including this one, whose holder gets a fresh one so they aren't thrown
+ * out of the page they are on. A wrong "current password" counts as a failed
+ * login: this form is a guessing door too. */
+export async function changePassword(
+  ip: string,
+  who: AdminIdentity,
+  current: string,
+  next: string,
+): Promise<ChangePasswordResult> {
   if (next.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: "too_short" };
-  if (await lockedOut(ip)) return { ok: false, reason: "locked" };
-  if ((await checkPassword(current)) !== "ok") {
+  if (await lockedOut(ip, who.id)) return { ok: false, reason: "locked" };
+
+  const user = who.isOwner ? null : await findUserById(who.id);
+  const check = who.isOwner ? await checkOwnerPassword(current) : checkUserPassword(user, current);
+  if (check !== "ok") {
     console.warn(`[auth] failed password change: wrong current password (ip ${ip})`);
-    await recordFailure(ip);
+    await recordFailure(ip, who.id);
     return { ok: false, reason: "wrong_current" };
   }
-  const salt = randomBytes(16).toString("hex");
-  const passwordHash = hash(next, salt);
-  await updateSettings((cur) => ({ ...cur, passwordSalt: salt, passwordHash }));
-  await destroyAllSessions();
-  console.warn(`[auth] admin password changed; all sessions ended (ip ${ip})`);
-  return { ok: true, token: await createSession() };
+
+  const salt = newSalt();
+  const hash = hashPassword(next, salt);
+  if (user) await saveUser({ ...user, salt, hash });
+  else await updateSettings((cur) => ({ ...cur, passwordSalt: salt, passwordHash: hash }));
+  await destroySessionsOf(who.id);
+  console.warn(`[auth] password changed for ${who.isOwner ? "owner" : `user ${who.id}`}; their sessions ended (ip ${ip})`);
+  return { ok: true, token: await createSession(who) };
 }

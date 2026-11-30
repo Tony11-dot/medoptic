@@ -171,7 +171,7 @@ export interface Dict {
     refresh: string;
     actions: { approve: string; decline: string; add: string; edit: string; delete: string; cancel: string; search: string };
     bulk: { selected: string; deleteSelected: string; confirm: string; deleted: string };
-    nav: { overview: string; appointments: string; schedule: string; vacation: string; activity: string; accessLog: string; tests: string; queueTypes: string; products: string; content: string; sections: string; settings: string };
+    nav: { overview: string; appointments: string; schedule: string; vacation: string; activity: string; accessLog: string; users: string; tests: string; queueTypes: string; products: string; content: string; sections: string; settings: string };
     tests: {
       title: string;
       subtitle: string;
@@ -274,7 +274,28 @@ export interface Dict {
       count: string;
       ip: string;
       allFolders: string;
+      admin: string;
       actions: { read: string; write: string; delete: string; import: string; backup: string };
+    };
+    signedInAs: string;
+    users: {
+      title: string;
+      subtitle: string;
+      ownerNote: string;
+      empty: string;
+      loadError: string;
+      name: string;
+      email: string;
+      password: string;
+      passwordHint: string;
+      add: string;
+      adding: string;
+      added: string;
+      remove: string;
+      removeConfirm: string;
+      removed: string;
+      addedBy: string;
+      errors: { invalid_name: string; invalid_email: string; too_short: string; exists: string; too_many: string };
     };
     settings: {
       title: string;
@@ -291,6 +312,8 @@ export interface Dict {
     login: {
       title: string;
       subtitle: string;
+      emailLabel: string;
+      emailHint: string;
       passwordLabel: string;
       signIn: string;
       signingIn: string;
@@ -604,7 +627,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "רענון",
       actions: { approve: "אישור", decline: "דחייה", add: "הוספה", edit: "עריכה", delete: "מחיקה", cancel: "ביטול", search: "חיפוש" },
       bulk: { selected: "נבחרו", deleteSelected: "מחיקת הנבחרים", confirm: "למחוק את הפריטים שנבחרו? הפעולה אינה הפיכה.", deleted: "פריטים נמחקו" },
-      nav: { overview: "סקירה", appointments: "תורים", schedule: "יומן ושעות", vacation: "חופשה", activity: "יומן פעילות", accessLog: "יומן גישה למטופלים", tests: "מרשמים", queueTypes: "סוגי תורים", products: "מוצרים", content: "תוכן", sections: "מקטעים", settings: "הגדרות" },
+      nav: { overview: "סקירה", appointments: "תורים", schedule: "יומן ושעות", vacation: "חופשה", activity: "יומן פעילות", accessLog: "יומן גישה למטופלים", users: "משתמשי ניהול", tests: "מרשמים", queueTypes: "סוגי תורים", products: "מוצרים", content: "תוכן", sections: "מקטעים", settings: "הגדרות" },
       tests: {
         title: "תיקיות מטופלים ומרשמים",
         subtitle: "לכל מטופל תיקייה עם כל הבדיקות שלו. חיפוש לפי שם או תעודת זהות.",
@@ -707,7 +730,28 @@ export const dictionaries: Record<Locale, Dict> = {
         count: "כמות",
         ip: "כתובת IP",
         allFolders: "מספר תיקים",
+        admin: "מנהל",
         actions: { read: "צפייה", write: "שמירה", delete: "מחיקה", import: "ייבוא", backup: "גיבוי" },
+      },
+      signedInAs: "מחובר כ-",
+      users: {
+        title: "משתמשי ניהול",
+        subtitle: "לכל אדם בצוות כניסה משלו, כך שביומן הגישה למטופלים נרשם מי עשה מה. רק הבעלים יכול להוסיף ולהסיר משתמשים.",
+        ownerNote: "הבעלים הוא הכניסה הקיימת עם סיסמת הניהול (בלי אימייל). שינוי סיסמה מסיים רק את ההתחברויות של אותו משתמש.",
+        empty: "אין עדיין משתמשי ניהול נוספים.",
+        loadError: "טעינת המשתמשים נכשלה.",
+        name: "שם",
+        email: "אימייל",
+        password: "סיסמה ראשונית (לפחות 10 תווים)",
+        passwordHint: "מסרו את הסיסמה לאדם בנפרד. הוא יכול להחליף אותה בהגדרות.",
+        add: "הוספת משתמש",
+        adding: "מוסיף…",
+        added: "המשתמש נוסף",
+        remove: "הסרה",
+        removeConfirm: "להסיר את המשתמש? הוא ינותק מיד.",
+        removed: "המשתמש הוסר",
+        addedBy: "נוסף על ידי",
+        errors: { invalid_name: "יש להזין שם.", invalid_email: "כתובת אימייל לא תקינה.", too_short: "הסיסמה קצרה מדי (לפחות 10 תווים).", exists: "כבר קיים משתמש עם האימייל הזה.", too_many: "הגעתם למספר המשתמשים המרבי." },
       },
       settings: {
         title: "הגדרות",
@@ -724,6 +768,8 @@ export const dictionaries: Record<Locale, Dict> = {
       login: {
         title: "כניסת מנהל",
         subtitle: "הזינו את סיסמת המנהל כדי להמשיך.",
+        emailLabel: "אימייל (למשתמשי ניהול בלבד)",
+        emailHint: "השאירו ריק לכניסה עם סיסמת הבעלים.",
         passwordLabel: "סיסמה",
         signIn: "כניסה",
         signingIn: "מתחבר…",
@@ -1021,7 +1067,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "Refresh",
       actions: { approve: "Approve", decline: "Decline", add: "Add", edit: "Edit", delete: "Delete", cancel: "Cancel", search: "Search" },
       bulk: { selected: "selected", deleteSelected: "Delete selected", confirm: "Delete the selected items? This cannot be undone.", deleted: "items deleted" },
-      nav: { overview: "Overview", appointments: "Appointments", schedule: "Schedule", vacation: "Vacation", activity: "Activity log", accessLog: "Patient access log", tests: "Prescriptions", queueTypes: "Queue Types", products: "Products", content: "Content", sections: "Sections", settings: "Settings" },
+      nav: { overview: "Overview", appointments: "Appointments", schedule: "Schedule", vacation: "Vacation", activity: "Activity log", accessLog: "Patient access log", users: "Admin users", tests: "Prescriptions", queueTypes: "Queue Types", products: "Products", content: "Content", sections: "Sections", settings: "Settings" },
       tests: {
         title: "Patient folders & prescriptions",
         subtitle: "Each patient has a folder with all their tests. Search by name or ID.",
@@ -1124,7 +1170,28 @@ export const dictionaries: Record<Locale, Dict> = {
         count: "Count",
         ip: "IP address",
         allFolders: "folders",
+        admin: "Admin",
         actions: { read: "Viewed", write: "Saved", delete: "Deleted", import: "Imported", backup: "Backed up" },
+      },
+      signedInAs: "Signed in as",
+      users: {
+        title: "Admin users",
+        subtitle: "Everyone on the team gets their own login, so the patient access log shows who did what. Only the owner can add or remove users.",
+        ownerNote: "The owner is the existing admin-password login (no email). Changing a password ends only that user's sessions.",
+        empty: "No other admin users yet.",
+        loadError: "Could not load the users.",
+        name: "Name",
+        email: "Email",
+        password: "Starting password (at least 10 characters)",
+        passwordHint: "Give the password to the person separately. They can change it in Settings.",
+        add: "Add user",
+        adding: "Adding…",
+        added: "User added",
+        remove: "Remove",
+        removeConfirm: "Remove this user? They are signed out immediately.",
+        removed: "User removed",
+        addedBy: "Added by",
+        errors: { invalid_name: "Enter a name.", invalid_email: "That email address is not valid.", too_short: "The password is too short (at least 10 characters).", exists: "A user with this email already exists.", too_many: "The maximum number of users is reached." },
       },
       settings: {
         title: "Settings",
@@ -1141,6 +1208,8 @@ export const dictionaries: Record<Locale, Dict> = {
       login: {
         title: "Admin sign in",
         subtitle: "Enter the admin password to continue.",
+        emailLabel: "Email (admin users only)",
+        emailHint: "Leave empty to sign in with the owner password.",
         passwordLabel: "Password",
         signIn: "Sign in",
         signingIn: "Signing in…",
@@ -1438,7 +1507,7 @@ export const dictionaries: Record<Locale, Dict> = {
       refresh: "Обновить",
       actions: { approve: "Подтвердить", decline: "Отклонить", add: "Добавить", edit: "Изменить", delete: "Удалить", cancel: "Отмена", search: "Поиск" },
       bulk: { selected: "выбрано", deleteSelected: "Удалить выбранные", confirm: "Удалить выбранные элементы? Действие необратимо.", deleted: "элементов удалено" },
-      nav: { overview: "Обзор", appointments: "Записи", schedule: "Расписание", vacation: "Отпуск", activity: "Журнал активности", accessLog: "Журнал доступа к пациентам", tests: "Рецепты", queueTypes: "Типы услуг", products: "Товары", content: "Контент", sections: "Разделы", settings: "Настройки" },
+      nav: { overview: "Обзор", appointments: "Записи", schedule: "Расписание", vacation: "Отпуск", activity: "Журнал активности", accessLog: "Журнал доступа к пациентам", users: "Администраторы", tests: "Рецепты", queueTypes: "Типы услуг", products: "Товары", content: "Контент", sections: "Разделы", settings: "Настройки" },
       tests: {
         title: "Карточки пациентов и рецепты",
         subtitle: "У каждого пациента папка со всеми проверками. Поиск по имени или ID.",
@@ -1541,7 +1610,28 @@ export const dictionaries: Record<Locale, Dict> = {
         count: "Количество",
         ip: "IP-адрес",
         allFolders: "карточек",
+        admin: "Админ",
         actions: { read: "Просмотр", write: "Сохранение", delete: "Удаление", import: "Импорт", backup: "Копия" },
+      },
+      signedInAs: "Вы вошли как",
+      users: {
+        title: "Администраторы",
+        subtitle: "У каждого сотрудника свой вход, поэтому в журнале доступа к пациентам видно, кто что сделал. Добавлять и удалять пользователей может только владелец.",
+        ownerNote: "Владелец — это существующий вход с паролем администратора (без email). Смена пароля завершает сессии только этого пользователя.",
+        empty: "Других администраторов пока нет.",
+        loadError: "Не удалось загрузить пользователей.",
+        name: "Имя",
+        email: "Email",
+        password: "Начальный пароль (не менее 10 символов)",
+        passwordHint: "Передайте пароль человеку отдельно. Он сможет сменить его в настройках.",
+        add: "Добавить пользователя",
+        adding: "Добавление…",
+        added: "Пользователь добавлен",
+        remove: "Удалить",
+        removeConfirm: "Удалить пользователя? Он будет немедленно отключён.",
+        removed: "Пользователь удалён",
+        addedBy: "Добавил(а)",
+        errors: { invalid_name: "Введите имя.", invalid_email: "Некорректный адрес email.", too_short: "Пароль слишком короткий (не менее 10 символов).", exists: "Пользователь с таким email уже существует.", too_many: "Достигнуто максимальное число пользователей." },
       },
       settings: {
         title: "Настройки",
@@ -1558,6 +1648,8 @@ export const dictionaries: Record<Locale, Dict> = {
       login: {
         title: "Вход для админа",
         subtitle: "Введите пароль администратора, чтобы продолжить.",
+        emailLabel: "Email (только для администраторов)",
+        emailHint: "Оставьте пустым для входа с паролем владельца.",
         passwordLabel: "Пароль",
         signIn: "Войти",
         signingIn: "Вход…",

@@ -11,6 +11,7 @@ import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 export default function AdminLogin() {
   const router = useRouter();
   const { t } = useI18n();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +25,7 @@ export default function AdminLogin() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
         setError(res.status === 429 ? t.admin.login.locked : t.admin.login.wrong);
@@ -54,11 +55,24 @@ export default function AdminLogin() {
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.login.emailLabel}</span>
+            <input
+              type="email"
+              dir="ltr"
+              autoComplete="username"
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
+            />
+            <span className="mt-1 block text-xs text-muted">{t.admin.login.emailHint}</span>
+          </label>
+          <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.login.passwordLabel}</span>
             <div className="relative" dir="ltr">
               <input
                 type={showPassword ? "text" : "password"}
-                autoFocus
+                autoComplete="current-password"
                 dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

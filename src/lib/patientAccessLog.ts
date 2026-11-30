@@ -1,11 +1,13 @@
 // Who touched patient records, and when. Patient folders are health data, so
 // every read, write, delete, import and backup leaves one entry: time, action,
-// folder id and the caller's IP — never any contents (no names, no ID numbers).
-// One Redis list per UTC day, kept 400 days (over the year the privacy rules
-// expect). There is one shared admin login, so the entry can't name a person.
+// which admin did it, folder id and the caller's IP — never any contents (no
+// names, no ID numbers). One Redis list per UTC day, kept 400 days (over the
+// year the privacy rules expect). Entries from before per-user admin accounts
+// have no admin.
 import "server-only";
 import { kv } from "./redis";
 import { clientIp } from "./rateLimit";
+import type { AdminIdentity } from "./session";
 
 export type PatientAccessAction = "read" | "write" | "delete" | "import" | "backup";
 
@@ -17,7 +19,14 @@ export interface PatientAccessEntry {
   /** How many folders were involved when `folderId` is absent. */
   count?: number;
   ip: string;
+  /** Who did it: "owner", an admin user's id, or "system" for the scheduled backup. */
+  adminId?: string;
+  /** Their name when it happened (the id is the stable part). */
+  adminName?: string;
 }
+
+/** The actor for jobs no person triggered (the nightly backup). */
+export const SYSTEM_ACTOR: AdminIdentity = { id: "system", name: "Scheduled backup", isOwner: false };
 
 export const ACCESS_LOG_DAYS = 400;
 const MAX_PER_DAY = 20_000; // a runaway loop can't fill Redis
@@ -27,11 +36,19 @@ const dayKey = (d: Date) => `patient-access:${d.toISOString().slice(0, 10)}`;
 /** Record one access. Awaited by callers: no log entry, no answer. */
 export async function logPatientAccess(
   request: Request,
+  admin: AdminIdentity,
   action: PatientAccessAction,
   detail: { folderId?: string; count?: number } = {},
 ): Promise<void> {
   const now = new Date(Date.now());
-  const entry: PatientAccessEntry = { at: now.toISOString(), action, ...detail, ip: clientIp(request) };
+  const entry: PatientAccessEntry = {
+    at: now.toISOString(),
+    action,
+    ...detail,
+    ip: clientIp(request),
+    adminId: admin.id,
+    adminName: admin.name,
+  };
   const store = await kv();
   const key = dayKey(now);
   await store.lpush(key, entry);
