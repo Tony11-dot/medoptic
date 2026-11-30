@@ -7,7 +7,7 @@
 // There is no built-in password: with neither configured, nobody can sign in.
 // Sessions live in session.ts.
 import "server-only";
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import { getSettings, updateSettings } from "./db";
 import { findUserByEmail, findUserById, normalizeEmail, saveUser, userIdFor, type AdminUser } from "./adminUsers";
 import { MIN_PASSWORD_LENGTH } from "./passwordRules";
@@ -36,11 +36,30 @@ function safeEqual(a: string, b: string): boolean {
 
 type PasswordCheck = "ok" | "wrong" | "unconfigured";
 
-/** Compare with the owner's saved hash, else with ADMIN_PASSWORD. */
+/** Compare with the owner's saved hash, else with ADMIN_PASSWORD.
+ *
+ * The way back in when the saved password is lost: set ADMIN_RESET_CODE in
+ * Vercel to a new random value and redeploy. The next owner sign-in with
+ * ADMIN_PASSWORD then removes the saved password (so ADMIN_PASSWORD is the
+ * owner's password again) and ends every owner session. Each code works once;
+ * only someone who can change Vercel's settings can use it. */
 async function checkOwnerPassword(password: string): Promise<PasswordCheck> {
   const s = await getSettings();
-  if (s.passwordSalt && s.passwordHash) return passwordMatches(password, s.passwordSalt, s.passwordHash) ? "ok" : "wrong";
   const fromEnv = process.env.ADMIN_PASSWORD;
+  if (s.passwordSalt && s.passwordHash) {
+    if (passwordMatches(password, s.passwordSalt, s.passwordHash)) return "ok";
+    const code = process.env.ADMIN_RESET_CODE;
+    if (code && fromEnv && safeEqual(password, fromEnv)) {
+      const used = createHash("sha256").update(code).digest("hex");
+      if (s.ownerResetUsed !== used) {
+        await updateSettings((cur) => ({ ...cur, passwordSalt: undefined, passwordHash: undefined, ownerResetUsed: used }));
+        await destroySessionsOf(OWNER_ID);
+        console.warn("[auth] owner password reset with ADMIN_RESET_CODE; ADMIN_PASSWORD is the owner password again");
+        return "ok";
+      }
+    }
+    return "wrong";
+  }
   if (!fromEnv) return "unconfigured";
   return safeEqual(password, fromEnv) ? "ok" : "wrong";
 }

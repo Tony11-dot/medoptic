@@ -22,6 +22,8 @@ export type ReminderChannel = "sms" | "email";
 export interface AdminSettings {
   passwordSalt?: string;
   passwordHash?: string;
+  /** Fingerprint of the last ADMIN_RESET_CODE used, so each code resets the owner password once. */
+  ownerResetUsed?: string;
 }
 
 /**
