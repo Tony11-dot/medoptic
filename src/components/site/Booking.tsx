@@ -334,6 +334,7 @@ export function Booking({ bg }: { bg?: string }) {
               >
                 <Field label={t.booking.firstName} error={errors.firstName && t.booking.errors.required} errId={errId("firstName")}>
                   <input
+                    autoComplete="given-name"
                     {...register("firstName", { required: true })}
                     aria-invalid={!!errors.firstName}
                     aria-describedby={errId("firstName")}
@@ -343,6 +344,7 @@ export function Booking({ bg }: { bg?: string }) {
 
                 <Field label={t.booking.lastName} error={errors.lastName && t.booking.errors.required} errId={errId("lastName")}>
                   <input
+                    autoComplete="family-name"
                     {...register("lastName", { required: true })}
                     aria-invalid={!!errors.lastName}
                     aria-describedby={errId("lastName")}
@@ -358,6 +360,7 @@ export function Booking({ bg }: { bg?: string }) {
                   <input
                     type="tel"
                     dir="ltr"
+                    autoComplete="tel"
                     {...register("phone", { required: true, validate: (v) => isValidPhone(v) })}
                     aria-invalid={!!errors.phone}
                     aria-describedby={errId("phone")}
@@ -388,6 +391,7 @@ export function Booking({ bg }: { bg?: string }) {
                   <input
                     type="email"
                     dir="ltr"
+                    autoComplete="email"
                     {...register("email", { validate: (v) => !v || isValidEmail(v) })}
                     aria-invalid={!!errors.email}
                     aria-describedby={errId("email")}
