@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { useToast } from "@/components/ui/Toast";
@@ -86,7 +86,7 @@ export function Booking({ bg }: { bg?: string }) {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     setValue,
     trigger,
     getValues,
@@ -95,11 +95,11 @@ export function Booking({ bg }: { bg?: string }) {
     defaultValues: { firstName: "", lastName: "", phone: "", service: "", email: "", notes: "", reminderChannels: ["sms"] },
   });
 
-  const reminders = watch("reminderChannels") ?? [];
+  const reminders = useWatch({ control, name: "reminderChannels" }) ?? [];
   const toggleReminder = (c: ReminderChannel) =>
     setValue("reminderChannels", reminders.includes(c) ? reminders.filter((x) => x !== c) : [...reminders, c]);
 
-  const chosenServiceId = watch("service");
+  const chosenServiceId = useWatch({ control, name: "service" });
   const chosenService = services.find((s) => s.id === chosenServiceId);
 
   // Load (or refresh) the free-slot grid for the chosen service.

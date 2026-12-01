@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -37,27 +37,30 @@ export default function ActivityPage() {
   const toast = useToast();
   const { t } = useI18n();
   const [log, setLog] = useState<ActivityLogEntry[] | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/activity");
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setLog(data.activity ?? []);
-    } catch {
-      toast.error(t.admin.activity.loadError);
-      setLog((prev) => prev ?? []);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [loading, setLoading] = useState(true);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let current = true;
+    fetch("/api/activity")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("load"))))
+      .then((data) => current && setLog(data.activity ?? []))
+      .catch(() => {
+        if (!current) return;
+        toast.error(t.admin.activity.loadError);
+        setLog((prev) => prev ?? []);
+      })
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloads]);
+
+  const load = () => {
+    setLoading(true);
+    setReloads((n) => n + 1);
+  };
 
   return (
     <AdminShell>

@@ -46,7 +46,11 @@ export function ImagePositioner({
   const { t } = useI18n();
   const boxRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  // Kept current in an effect (not during render) so the drag handlers, which
+  // outlive a render, always call the latest callback.
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
   const [dragging, setDragging] = useState(false);
   const [px, py] = parse(value);
 

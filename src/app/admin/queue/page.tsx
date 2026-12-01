@@ -34,6 +34,12 @@ const isoToLocalInput = (iso: string) => {
   return `${dateStrInTz(d)}T${timeStrInTz(d)}`;
 };
 
+/** The appointments, or null when the request failed. */
+async function fetchAppointments(): Promise<Appointment[] | null> {
+  const res = await fetch("/api/appointments");
+  return res.ok ? ((await res.json()).appointments ?? []) : null;
+}
+
 export default function QueuePage() {
   const toast = useToast();
   const { t, locale } = useI18n();
@@ -55,15 +61,12 @@ export default function QueuePage() {
   const [timeValue, setTimeValue] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<Appointment | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/appointments");
-    if (res.ok) {
-      const data = await res.json();
-      const list: Appointment[] = data.appointments ?? [];
+  // Shows a fetched list. Deep link from the "new booking" email:
+  // /admin/queue?appt=<id> opens that appointment's details. The param is
+  // consumed so refreshes and later actions don't keep re-opening the modal.
+  const show = useCallback((list: Appointment[] | null) => {
+    if (list) {
       setItems(list);
-      // Deep link from the "new booking" email: /admin/queue?appt=<id> opens
-      // that appointment's details. Consume the param so refreshes and later
-      // actions don't keep re-opening the modal.
       const wanted = new URLSearchParams(window.location.search).get("appt");
       if (wanted) {
         window.history.replaceState(null, "", window.location.pathname);
@@ -74,13 +77,19 @@ export default function QueuePage() {
     setLoading(false);
   }, []);
 
+  const load = useCallback(async () => show(await fetchAppointments()), [show]);
+
   useEffect(() => {
-    load();
+    let current = true;
+    fetchAppointments().then((list) => current && show(list));
     fetch("/api/services?all=1")
       .then((r) => (r.ok ? r.json() : { services: [] }))
-      .then((d) => setServices(d.services ?? []))
-      .catch(() => setServices([]));
-  }, [load]);
+      .then((d) => current && setServices(d.services ?? []))
+      .catch(() => current && setServices([]));
+    return () => {
+      current = false;
+    };
+  }, [show]);
 
   const serviceLabel = useCallback(
     (id: string) => {

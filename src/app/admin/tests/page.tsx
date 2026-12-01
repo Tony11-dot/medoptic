@@ -38,6 +38,11 @@ const fmtDate = (d: string) => {
   return y && m && day ? `${day}/${m}/${y}` : d;
 };
 
+async function fetchPatients(): Promise<Patient[] | null> {
+  const res = await fetch("/api/patients");
+  return res.ok ? ((await res.json()).patients ?? []) : null;
+}
+
 export default function TestsPage() {
   const toast = useToast();
   const { t } = useI18n();
@@ -49,19 +54,19 @@ export default function TestsPage() {
   // null → folder list; a folder (working copy) → folder view.
   const [folder, setFolder] = useState<Patient | null>(null);
   const [openExam, setOpenExam] = useState<string | null>(null); // expanded exam id
-  const [printSel, setPrintSel] = useState<Set<string>>(new Set()); // tests ticked for printing
+  // Tests ticked for printing, remembered with the folder they were ticked in:
+  // opening another folder starts with nothing ticked.
+  const [ticked, setTicked] = useState<{ folderId: string | null; ids: Set<string> }>({ folderId: null, ids: new Set() });
   const [confirmDelete, setConfirmDelete] = useState<Patient | null>(null);
 
-  // Reset the print selection whenever a different folder is opened/closed.
   const folderId = folder?.id ?? null;
-  useEffect(() => { setPrintSel(new Set()); }, [folderId]);
-  const togglePrint = (examId: string) =>
-    setPrintSel((prev) => {
-      const next = new Set(prev);
-      if (next.has(examId)) next.delete(examId);
-      else next.add(examId);
-      return next;
-    });
+  const printSel = ticked.folderId === folderId ? ticked.ids : new Set<string>();
+  const togglePrint = (examId: string) => {
+    const next = new Set(printSel);
+    if (next.has(examId)) next.delete(examId);
+    else next.add(examId);
+    setTicked({ folderId, ids: next });
+  };
   const printUrl = (ids?: string[]) =>
     folder ? `/admin/tests/${folder.id}/print${ids && ids.length ? `?exams=${ids.join(",")}` : ""}` : "#";
 
@@ -72,11 +77,21 @@ export default function TestsPage() {
   const [picked, setPicked] = useState<boolean[]>([]);
 
   async function load() {
-    const res = await fetch("/api/patients");
-    if (res.ok) setItems((await res.json()).patients ?? []);
+    const list = await fetchPatients();
+    if (list) setItems(list);
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let current = true;
+    fetchPatients().then((list) => {
+      if (!current) return;
+      if (list) setItems(list);
+      setLoading(false);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -185,7 +200,12 @@ export default function TestsPage() {
       const form = new FormData();
       form.append("file", file);
       const res = await fetch("/api/patients/import", { method: "POST", body: form });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        // A refused file says why (too large, wrong type, bad encoding…).
+        const { error } = await res.json().catch(() => ({ error: "" }));
+        toast.error(error ? `${t.admin.tests.importFail} (${error})` : t.admin.tests.importFail);
+        return;
+      }
       const data: { patients: Patient[]; warnings: string[] } = await res.json();
       if (!data.patients?.length) {
         toast.error(t.admin.tests.importNone);

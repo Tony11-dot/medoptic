@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { inputClsFull as inputCls } from "@/components/admin/adminUi";
+import { TwoFactorPanel } from "@/components/admin/TwoFactorPanel";
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -66,6 +67,8 @@ export default function SettingsPage() {
           </Button>
         </div>
       </form>
+
+      <TwoFactorPanel />
     </AdminShell>
   );
 }

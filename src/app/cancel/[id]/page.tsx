@@ -5,6 +5,7 @@
 // page shows only the slot time, never personal details.
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { Logo } from "@/components/ui/Logo";
@@ -92,9 +93,9 @@ export default function CancelPage() {
               <span aria-hidden>🗓</span>
               {t.booking.change}
             </a>
-            <a href="/" className="mt-4 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
+            <Link href="/" className="mt-4 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
               {t.booking.cancelBack}
-            </a>
+            </Link>
           </>
         )}
 
@@ -102,18 +103,18 @@ export default function CancelPage() {
           <>
             <span className="mx-auto mt-6 grid size-16 place-items-center rounded-full bg-rose-100 text-3xl text-rose-600">✕</span>
             <h1 className="mt-5 text-2xl font-extrabold text-ink">{t.booking.cancelledTitle}</h1>
-            <a href="/#book" className="mt-6 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
+            <Link href="/#book" className="mt-6 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
               {t.booking.bookAnother}
-            </a>
+            </Link>
           </>
         )}
 
         {state === "error" && (
           <>
             <h1 className="mt-6 text-xl font-extrabold text-ink">{t.booking.errors.generic}</h1>
-            <a href="/" className="mt-6 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
+            <Link href="/" className="mt-6 block text-base font-semibold text-brand-dark underline-offset-2 hover:underline">
               {t.booking.cancelBack}
-            </a>
+            </Link>
           </>
         )}
       </div>

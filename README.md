@@ -88,4 +88,10 @@ public/uploads/    uploaded images (gitignored)
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob (image uploads) |
 | `SMS4FREE_KEY`, `SMS4FREE_USER`, `SMS4FREE_PASS`, `SMS4FREE_SENDER` | Customer SMS |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MEDOPTIC_ADMIN_EMAIL` | Email |
-| `CRON_SECRET` | Authenticates the daily reminder and backup crons |
+| `CRON_SECRET` | Authenticates the daily reminder and backup crons. Also the root the admin two-step secrets are encrypted under (HKDF, own label): changing it means each admin turns the second step on again |
+
+## Two-step sign-in (admins, opt-in)
+Each admin (the owner and every user) can turn on a code from an authenticator app in Settings; accounts that
+have not are unaffected. Backup codes (10, one use each) are shown once. A code works once. Lost phone: the
+owner resets a user from the Users page; the owner's own way back is to sign in with the password and
+`ADMIN_RESET_CODE` as the code (each value works once; set a new one in Vercel and redeploy first).

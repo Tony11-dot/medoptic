@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Locale, Localized } from "../types";
 import { DEFAULT_LOCALE, LOCALES, dictionaries, type Dict } from "./dictionary";
 
@@ -20,14 +20,32 @@ function isLocale(v: string | null): v is Locale {
   return v === "he" || v === "en" || v === "ru";
 }
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
-
-  // Restore saved preference after mount (avoids SSR/CSR mismatch).
-  useEffect(() => {
+// The saved language lives in localStorage, an outside store, so it is read
+// with useSyncExternalStore: the server and the first client render use the
+// default (no SSR/CSR mismatch), then the saved choice takes over.
+const listeners = new Set<() => void>();
+const subscribe = (onChange: () => void) => {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+};
+// The choice made in this page's lifetime, so switching still works when storage is blocked.
+let chosen: Locale | null = null;
+function savedLocale(): Locale {
+  if (chosen) return chosen;
+  try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (isLocale(saved)) setLocaleState(saved);
-  }, []);
+    return isLocale(saved) ? saved : DEFAULT_LOCALE;
+  } catch {
+    return DEFAULT_LOCALE; // storage blocked (private mode etc.)
+  }
+}
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const locale = useSyncExternalStore(subscribe, savedLocale, () => DEFAULT_LOCALE);
 
   // Keep <html lang/dir> in sync with the active language.
   useEffect(() => {
@@ -37,12 +55,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
+    chosen = l;
     try {
       localStorage.setItem(STORAGE_KEY, l);
     } catch {
       /* ignore storage failures (private mode etc.) */
     }
+    listeners.forEach((notify) => notify());
   }, []);
 
   const value = useMemo<I18nValue>(() => {
