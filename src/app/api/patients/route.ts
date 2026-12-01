@@ -1,10 +1,7 @@
-import { randomUUID } from "crypto";
-import { getPatients, updatePatients } from "@/lib/db";
+import { createOrMergePatient, getPatients } from "@/lib/db";
 import { adminRoute, readJson } from "@/lib/api";
-import { mergeExams, sanitizePatientInput } from "@/lib/patient";
+import { sanitizePatientInput } from "@/lib/patient";
 import { logPatientAccess } from "@/lib/patientAccessLog";
-import { idKey } from "@/lib/validation";
-import type { Patient } from "@/lib/types";
 
 // Patient folders hold medical data — every method is admin-only.
 
@@ -28,18 +25,8 @@ export const POST = adminRoute(async (request, _context, admin) => {
     return Response.json({ error: parsed.error }, { status: 422 });
   }
 
-  let result: Patient | undefined;
-  const key = idKey(parsed.value.idNumber);
-  await updatePatients((list) => {
-    const existing = key ? list.find((p) => idKey(p.idNumber) === key) : undefined;
-    if (existing) {
-      result = mergeExams(existing, parsed.value);
-      return list.map((p) => (p.id === existing.id ? result! : p));
-    }
-    result = { id: randomUUID(), createdAt: new Date().toISOString(), ...parsed.value };
-    return [result, ...list];
-  });
+  const result = await createOrMergePatient(parsed.value);
 
-  await logPatientAccess(request, admin, "write", { folderId: result!.id });
+  await logPatientAccess(request, admin, "write", { folderId: result.id });
   return Response.json({ patient: result }, { status: 201 });
 });

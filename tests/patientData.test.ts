@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { advance, freshStore } from "./helpers";
 import { ACCESS_LOG_DAYS, listPatientAccess, logPatientAccess, SYSTEM_ACTOR } from "../src/lib/patientAccessLog";
 import { BACKUP_DAYS, backupPatients } from "../src/lib/backup";
-import { updatePatients } from "../src/lib/db";
+import { putPatient } from "../src/lib/db";
 import { isCronRequest } from "../src/lib/cron";
 import { OWNER } from "../src/lib/session";
 import type { Patient } from "../src/lib/types";
@@ -62,7 +62,7 @@ test("the cron secret check: right secret passes, everything else fails", () => 
 test("backup copies the patient list under a dated key that expires after 14 days", async () => {
   const store = await freshStore();
   const patient = { id: "p1", createdAt: "2026-01-01", firstName: "A", lastName: "B", idNumber: "1", exams: [] } as Patient;
-  await updatePatients(() => [patient]);
+  await putPatient(patient);
   const { date, folders } = await backupPatients();
   assert.equal(folders, 1);
   assert.deepEqual(await store.get(`backup:patients:${date}`), [patient]);
