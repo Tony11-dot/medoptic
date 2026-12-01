@@ -6,7 +6,17 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { ActivityLogEntry, AdminSettings, Appointment, BookingSettings, Patient, Product, Service, SiteContent, VacationRange } from "./types";
 import { seedAppointments, seedProducts, seedServices, seedContent, seedBookingSettings, seedVacations } from "./seed";
-import { redisClient as redis, redisConfigured as useRedis } from "./redis";
+import { redisClient as redis, redisConfigured as useRedis, kvIsOverridden } from "./redis";
+import {
+  createOrMergePatient as storeCreateOrMerge,
+  deletePatient,
+  findPatient,
+  listOps,
+  listPatients,
+  updatePatient as storeUpdate,
+  upsertPatient,
+} from "./patientStore";
+import type { PatientInput } from "./patient";
 
 // Local-dev file storage (only used when Redis isn't configured).
 const DATA_DIR = process.env.VERCEL ? "/tmp/medoptic-data" : path.join(process.cwd(), "data");
@@ -169,10 +179,40 @@ export const logActivity = (entry: ActivityLogEntry) =>
 
 // ---- Patient folders / eye tests ----------------------------------------------
 
-export const getPatients = () => read<Patient[]>("patients", []);
+// In Redis (and in tests) each folder is its own value; see patientStore.ts.
+// Without Redis, local development keeps using the one JSON file.
+const perPatientStore = () => useRedis || kvIsOverridden();
 
-export const updatePatients = (fn: (list: Patient[]) => Patient[]) =>
-  mutate<Patient[]>("patients", fn, []);
+const fileOp = async <R>(fn: (list: Patient[]) => { list: Patient[]; result: R }): Promise<R> => {
+  let result!: R;
+  await mutate<Patient[]>(
+    "patients",
+    (l) => {
+      const out = fn(l);
+      result = out.result;
+      return out.list;
+    },
+    [],
+  );
+  return result;
+};
+
+export const getPatients = () => (perPatientStore() ? listPatients() : read<Patient[]>("patients", []));
+
+export const getPatient = (id: string) =>
+  perPatientStore() ? findPatient(id) : read<Patient[]>("patients", []).then((l) => l.find((p) => p.id === id));
+
+export const createOrMergePatient = (input: PatientInput) =>
+  perPatientStore() ? storeCreateOrMerge(input) : fileOp((l) => listOps.createOrMerge(l, input));
+
+export const updatePatient = (id: string, fn: (p: Patient) => Patient) =>
+  perPatientStore() ? storeUpdate(id, fn) : fileOp((l) => listOps.update(l, id, fn));
+
+export const removePatient = (id: string) =>
+  perPatientStore() ? deletePatient(id) : fileOp((l) => listOps.remove(l, id));
+
+export const putPatient = (patient: Patient) =>
+  perPatientStore() ? upsertPatient(patient) : fileOp((l) => listOps.upsert(l, patient));
 
 // ---- Admin settings ---------------------------------------------------------
 
