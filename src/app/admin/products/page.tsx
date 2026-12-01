@@ -34,6 +34,11 @@ const blankDraft = (): Draft => ({
   image: "",
 });
 
+async function fetchProducts(): Promise<Product[]> {
+  const res = await fetch("/api/products");
+  return (await res.json()).products ?? [];
+}
+
 export default function ProductsAdmin() {
   const toast = useToast();
   const { t } = useI18n();
@@ -44,12 +49,20 @@ export default function ProductsAdmin() {
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    const res = await fetch("/api/products");
-    const data = await res.json();
-    setProducts(data.products ?? []);
+    setProducts(await fetchProducts());
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let current = true;
+    fetchProducts().then((list) => {
+      if (!current) return;
+      setProducts(list);
+      setLoading(false);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   async function save() {
     if (!draft) return;

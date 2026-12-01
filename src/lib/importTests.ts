@@ -6,6 +6,7 @@
 // always confirms a preview before anything is saved.
 import "server-only";
 import { randomUUID } from "crypto";
+import type { Readable } from "stream";
 import JSZip from "jszip";
 import { XMLParser } from "fast-xml-parser";
 import { RX_FIELDS, type EyeExam, type RxEye, type RxField, type RxResult, type RxTable } from "./types";
@@ -35,6 +36,106 @@ export interface ImportResult {
 }
 
 const MAX_RECORDS = 2000;
+
+// ---- Hostile files ---------------------------------------------------------------
+// Anyone who can sign in as admin can upload, and the file may have come from
+// anywhere (a patient's USB stick, a forwarded email). So a file is refused, with
+// a plain message and nothing stored, when it is too big, is not the type its
+// name says, cannot be read as text, or unpacks to far more than it weighs.
+
+/** A refusal whose message is safe to show the admin (the route passes it on). */
+export class ImportRefused extends Error {
+  constructor(message: string, readonly status: 413 | 422 = 422) {
+    super(message);
+  }
+}
+
+/** Largest upload per kind, in bytes. Access files carry a large fixed overhead. */
+const MAX_BYTES = { csv: 5 * 1024 * 1024, zip: 25 * 1024 * 1024, access: 40 * 1024 * 1024 } as const;
+export const MAX_UPLOAD_BYTES = MAX_BYTES.access;
+/** What a zipped file (xlsx, pptx) may unpack to: per part and in all. Real files are far below. */
+const MAX_PART_BYTES = 20 * 1024 * 1024;
+const MAX_UNPACKED_BYTES = 60 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 2000;
+
+type Kind = keyof typeof MAX_BYTES;
+
+const isZip = (b: Buffer) => b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5) && (b[3] === 4 || b[3] === 6);
+// Jet/ACE databases name themselves at byte 4.
+const isAccess = (b: Buffer) => /^Standard (Jet|ACE) DB/.test(b.subarray(4, 23).toString("latin1"));
+
+/** Check the size and the first bytes against what the file name claims. */
+function checkFile(kind: Kind, buffer: Buffer): void {
+  if (buffer.length > MAX_BYTES[kind]) throw new ImportRefused("The file is too large.", 413);
+  const ok = kind === "zip" ? isZip(buffer) : kind === "access" ? isAccess(buffer) : !isZip(buffer) && !isAccess(buffer) && !buffer.includes(0);
+  if (!ok) throw new ImportRefused("The file is not the type its name says.");
+}
+
+/** Text of a zip part, refusing to inflate past the limits (a "zip bomb" is a tiny file that unpacks to gigabytes). */
+async function zipText(zip: JSZip, name: string, budget: { left: number }): Promise<string> {
+  const entry = zip.file(name);
+  if (!entry) return "";
+  const limit = Math.min(MAX_PART_BYTES, budget.left);
+  return new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const stream = entry.nodeStream("nodebuffer") as unknown as Readable; // JSZip types it as a web stream; it is a Node one
+    stream.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > limit) {
+        stream.destroy();
+        reject(new ImportRefused("The file unpacks to far more data than it should.", 413));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    stream.on("error", () => reject(new ImportRefused("The file could not be unpacked.")));
+    stream.on("end", () => {
+      budget.left -= size;
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+  });
+}
+
+async function openZip(buffer: Buffer): Promise<{ zip: JSZip; budget: { left: number } }> {
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(buffer);
+  } catch {
+    throw new ImportRefused("The file could not be unpacked.");
+  }
+  if (Object.keys(zip.files).length > MAX_ZIP_ENTRIES) throw new ImportRefused("The file holds too many parts.");
+  return { zip, budget: { left: MAX_UNPACKED_BYTES } };
+}
+
+/** Spreadsheet programs run a cell that starts with = + - @ (or a tab or return) as a formula.
+ * Text like that is kept but made inert with a leading apostrophe, the usual guard, so a name
+ * or note can never become a formula if the data is exported and opened in Excel later.
+ * Plain prescription numbers such as "-2.00" are real values and stay as they are. */
+function inert(text: string, count: { n: number }): string {
+  if (!/^[=+\-@\t\r]/.test(text) || looksLikeRxValue(text)) return text;
+  count.n++;
+  return `'${text}`;
+}
+
+/** The one place every file type passes through before its records leave this module. */
+function cleanRecords(raw: RawResult): RawResult {
+  const count = { n: 0 };
+  const rx = (t: RxTable | undefined) => {
+    if (!t) return;
+    for (const eye of [t.od, t.os]) for (const f of RX_FIELDS) if (eye[f]) eye[f] = inert(eye[f]!, count);
+  };
+  for (const r of raw.records) {
+    r.firstName = inert(r.firstName.slice(0, 80), count);
+    r.lastName = inert(r.lastName.slice(0, 80), count);
+    r.idNumber = r.idNumber.slice(0, 20);
+    if (r.notes) r.notes = inert(r.notes.slice(0, 2000), count);
+    rx(r.current);
+    rx(r.previous);
+  }
+  const warnings = count.n ? [...raw.warnings, `${count.n} cell(s) began with = + - or @ and were kept as plain text.`] : raw.warnings;
+  return { records: raw.records, warnings };
+}
 
 // ---- Small shared helpers -----------------------------------------------------
 
@@ -130,17 +231,31 @@ export async function importPatientsFile(filename: string, buffer: Buffer): Prom
   const ext = filename.toLowerCase().split(".").pop() ?? "";
   let raw: RawResult;
   if (ext === "csv" || ext === "txt") {
-    raw = tableToRecords(parseCsv(buffer.toString("utf8")));
+    checkFile("csv", buffer);
+    raw = tableToRecords(parseCsv(decodeUtf8(buffer)));
   } else if (ext === "xlsx" || ext === "xlsm") {
+    checkFile("zip", buffer);
     raw = tableToRecords(await parseXlsx(buffer));
   } else if (ext === "pptx") {
+    checkFile("zip", buffer);
     raw = await parsePptx(buffer);
   } else if (ext === "accdb" || ext === "mdb") {
+    checkFile("access", buffer);
     raw = await parseAccess(buffer);
   } else {
     return { patients: [], warnings: [`Unsupported file type: .${ext} (use .pptx, .xlsx, .csv or .accdb)`] };
   }
-  return { patients: groupIntoPatients(raw.records), warnings: raw.warnings };
+  const clean = cleanRecords(raw);
+  return { patients: groupIntoPatients(clean.records), warnings: clean.warnings };
+}
+
+/** Strict UTF-8: a file saved in another encoding would otherwise import as question-mark noise. */
+function decodeUtf8(buffer: Buffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    throw new ImportRefused("The text is not valid UTF-8. Save the file as CSV UTF-8 and try again.");
+  }
 }
 
 // ---- Microsoft Access (.accdb / .mdb) ---------------------------------------------
@@ -149,7 +264,12 @@ export async function importPatientsFile(filename: string, buffer: Buffer): Prom
  * Excel/CSV — whichever tables hold test-like columns contribute records. */
 async function parseAccess(buffer: Buffer): Promise<RawResult> {
   const { default: MDBReader } = await import("mdb-reader");
-  const reader = new MDBReader(buffer);
+  let reader: InstanceType<typeof MDBReader>;
+  try {
+    reader = new MDBReader(buffer);
+  } catch {
+    throw new ImportRefused("The database could not be read (damaged, encrypted or unsupported).");
+  }
 
   const toCell = (v: unknown): string => {
     if (v == null) return "";
@@ -248,17 +368,17 @@ function deepText(node: unknown, tag: string): string {
 }
 
 async function parseXlsx(buffer: Buffer): Promise<string[][]> {
-  const zip = await JSZip.loadAsync(buffer);
-  const sharedFile = zip.file("xl/sharedStrings.xml");
+  const { zip, budget } = await openZip(buffer);
   const shared: string[] = [];
-  if (sharedFile) {
-    const doc = xml.parse(await sharedFile.async("string"));
+  const sharedXml = await zipText(zip, "xl/sharedStrings.xml", budget);
+  if (sharedXml) {
+    const doc = xml.parse(sharedXml);
     for (const si of asArray((doc?.sst ?? {}).si)) shared.push(deepText(si, "t"));
   }
 
   const sheetName = Object.keys(zip.files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
   if (!sheetName) return [];
-  const doc = xml.parse(await zip.file(sheetName)!.async("string"));
+  const doc = xml.parse(await zipText(zip, sheetName, budget));
   const rowsXml = asArray(doc?.worksheet?.sheetData?.row);
 
   const colIndex = (ref: string) => {
@@ -569,7 +689,7 @@ function spatialRx(boxes: Box[]): RxTable[] {
 
 async function parsePptx(buffer: Buffer): Promise<RawResult> {
   const warnings: string[] = [];
-  const zip = await JSZip.loadAsync(buffer);
+  const { zip, budget } = await openZip(buffer);
   const slideNames = Object.keys(zip.files)
     .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
     .sort((a, b) => Number(/\d+/.exec(a)![0]) - Number(/\d+/.exec(b)![0]));
@@ -578,11 +698,12 @@ async function parsePptx(buffer: Buffer): Promise<RawResult> {
   const records: FlatRecord[] = [];
   for (let i = 0; i < slideNames.length && records.length < MAX_RECORDS; i++) {
     try {
-      const doc = xml.parse(await zip.file(slideNames[i])!.async("string"));
+      const doc = xml.parse(await zipText(zip, slideNames[i], budget));
       const { boxes, tables } = slideBoxes(doc);
       const rec = slideToTest(boxes, tables, i + 1, warnings);
       if (rec) records.push(rec);
-    } catch {
+    } catch (e) {
+      if (e instanceof ImportRefused) throw e; // a bomb refuses the whole file, not just one slide
       warnings.push(`Slide ${i + 1}: could not be read — skipped.`);
     }
   }

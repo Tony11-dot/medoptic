@@ -6,7 +6,6 @@ import {
   createOrMergePatient,
   getPatient,
   getPatients,
-  putPatient,
   removePatient,
   updatePatient,
 } from "../src/lib/db";

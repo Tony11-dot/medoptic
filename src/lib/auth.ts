@@ -14,6 +14,7 @@ import { MIN_PASSWORD_LENGTH } from "./passwordRules";
 import { hashPassword, newSalt, passwordMatches } from "./passwordHash";
 import { clearHits, countHit, hitsSoFar } from "./rateLimit";
 import { createSession, destroySessionsOf, OWNER, OWNER_ID, type AdminIdentity } from "./session";
+import { checkSecondStep, isTwoFactorOn, removeTwoFactor, consumeOwnerResetCode } from "./twoFactor";
 
 // Failed sign-ins allowed per IP, per account and across everyone, in one window.
 // The per-account limit stops a guesser who rotates IPs. It is higher than the
@@ -95,11 +96,16 @@ async function recordFailure(ip: string, accountId: string): Promise<void> {
   ]);
 }
 
-export type LoginResult = { ok: true; token: string; admin: AdminIdentity } | { ok: false; reason: "wrong" | "locked" };
+export type LoginResult =
+  | { ok: true; token: string; admin: AdminIdentity }
+  // "code_required" is only ever answered after the password was right.
+  | { ok: false; reason: "wrong" | "locked" | "code_required" | "wrong_code" };
 
-/** Try to sign in; an empty email means the owner. One log line per failure;
- * the password and the email are never logged. */
-export async function login(ip: string, rawEmail: string, password: string): Promise<LoginResult> {
+/** Try to sign in; an empty email means the owner. An account that turned on the
+ * second step also needs `code` (an app code or a backup code); the same request
+ * is simply sent again with it. One log line per failure; the password, the code
+ * and the email are never logged. */
+export async function login(ip: string, rawEmail: string, password: string, code = ""): Promise<LoginResult> {
   const email = normalizeEmail(rawEmail);
   const accountId = accountIdFor(email);
   if (await lockedOut(ip, accountId)) {
@@ -125,6 +131,22 @@ export async function login(ip: string, rawEmail: string, password: string): Pro
     await recordFailure(ip, accountId);
     return { ok: false, reason: "wrong" };
   }
+
+  if (await isTwoFactorOn(who.id)) {
+    if (!code) return { ok: false, reason: "code_required" };
+    // The owner's reset code stands in for the second step once per value, and turns it off.
+    const viaReset = who.isOwner && (await consumeOwnerResetCode(code));
+    if (viaReset) {
+      await removeTwoFactor(who.id);
+      console.warn("[auth] owner two-factor removed with ADMIN_RESET_CODE; the owner can turn it on again in Settings");
+    } else if (!(await checkSecondStep(who.id, code))) {
+      console.warn(`[auth] failed second step: ${who.isOwner ? "owner" : `user ${who.id}`} (ip ${ip})`);
+      await recordFailure(ip, accountId);
+      return { ok: false, reason: "wrong_code" };
+    }
+  }
+
+  // Cleared only here, after every step passed, so guessing codes is limited like guessing passwords.
   await Promise.all([clearHits(ipKey(ip)), clearHits(accountKey(accountId))]);
   console.warn(`[auth] sign-in: ${who.isOwner ? "owner" : `user ${who.id}`} (ip ${ip})`);
   return { ok: true, token: await createSession(who), admin: who };
@@ -162,4 +184,25 @@ export async function changePassword(
   await destroySessionsOf(who.id);
   console.warn(`[auth] password changed for ${who.isOwner ? "owner" : `user ${who.id}`}; their sessions ended (ip ${ip})`);
   return { ok: true, token: await createSession(who) };
+}
+
+export type DisableTwoFactorResult = { ok: true } | { ok: false; reason: "wrong_password" | "wrong_code" | "locked" };
+
+/** Turn the second step off for the signed-in admin. It takes the password and a
+ * current code, so a stolen session alone cannot remove it. Wrong answers count
+ * as failed logins. */
+export async function disableTwoFactor(ip: string, who: AdminIdentity, password: string, code: string): Promise<DisableTwoFactorResult> {
+  if (await lockedOut(ip, who.id)) return { ok: false, reason: "locked" };
+  const check = who.isOwner ? await checkOwnerPassword(password) : checkUserPassword(await findUserById(who.id), password);
+  if (check !== "ok") {
+    await recordFailure(ip, who.id);
+    return { ok: false, reason: "wrong_password" };
+  }
+  if (!(await checkSecondStep(who.id, code))) {
+    await recordFailure(ip, who.id);
+    return { ok: false, reason: "wrong_code" };
+  }
+  await removeTwoFactor(who.id);
+  console.warn(`[auth] two-factor turned off by ${who.isOwner ? "owner" : `user ${who.id}`} (ip ${ip})`);
+  return { ok: true };
 }

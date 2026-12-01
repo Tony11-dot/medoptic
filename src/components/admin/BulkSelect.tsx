@@ -4,23 +4,22 @@
 // row checkboxes + a select-all header checkbox + an action bar with a
 // confirm-guarded bulk delete.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
 
 export function useBulkSelect<T extends { id: string }>(items: T[]) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  // Drop selections that no longer exist (deleted / filtered away on reload).
-  useEffect(() => {
-    setSelected((prev) => {
-      const valid = new Set(items.map((i) => i.id));
-      const next = new Set([...prev].filter((id) => valid.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [items]);
+  // Selections that no longer exist (deleted / filtered away on reload) don't
+  // count: filtering at read time keeps everything below consistent without
+  // an effect that rewrites state.
+  const selected = useMemo(() => {
+    const valid = new Set(items.map((i) => i.id));
+    return new Set([...picked].filter((id) => valid.has(id)));
+  }, [picked, items]);
 
   const allSelected = items.length > 0 && items.every((i) => selected.has(i.id));
   return useMemo(
@@ -28,18 +27,16 @@ export function useBulkSelect<T extends { id: string }>(items: T[]) {
       selected,
       count: selected.size,
       isSelected: (id: string) => selected.has(id),
-      toggle: (id: string) =>
-        setSelected((prev) => {
-          const next = new Set(prev);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
-          return next;
-        }),
+      toggle: (id: string) => {
+        const next = new Set(selected);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        setPicked(next);
+      },
       allSelected,
-      toggleAll: () => setSelected(allSelected ? new Set() : new Set(items.map((i) => i.id))),
-      clear: () => setSelected(new Set()),
+      toggleAll: () => setPicked(allSelected ? new Set() : new Set(items.map((i) => i.id))),
+      clear: () => setPicked(new Set()),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [selected, allSelected, items],
   );
 }

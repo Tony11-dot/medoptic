@@ -309,6 +309,34 @@ export interface Dict {
       tooShort: string;
       wrongCurrent: string;
     };
+    twoFactor: {
+      title: string;
+      intro: string;
+      unavailable: string;
+      start: string;
+      addKey: string;
+      keyLabel: string;
+      openApp: string;
+      codeLabel: string;
+      confirm: string;
+      backupTitle: string;
+      backupNote: string;
+      on: string;
+      backupLeft: string;
+      disable: string;
+      disableNote: string;
+      passwordLabel: string;
+      wrong: string;
+      locked: string;
+      enabledToast: string;
+      disabledToast: string;
+      resetUser: string;
+      resetConfirm: string;
+      resetDone: string;
+      loginCode: string;
+      loginCodeHint: string;
+      error: string;
+    };
     login: {
       title: string;
       subtitle: string;
@@ -765,6 +793,34 @@ export const dictionaries: Record<Locale, Dict> = {
         tooShort: "הסיסמה קצרה מדי (לפחות 10 תווים)",
         wrongCurrent: "הסיסמה הנוכחית שגויה",
       },
+      twoFactor: {
+        title: "אימות דו-שלבי",
+        intro: "שלב שני בכניסה: קוד מאפליקציית אימות בטלפון. ההפעלה היא לחשבון שלכם בלבד; ללא הפעלה הכניסה נשארת כמו היום.",
+        unavailable: "אימות דו-שלבי אינו זמין כרגע (חסר סוד בהגדרות השרת).",
+        start: "הפעלה",
+        addKey: "הוסיפו את המפתח לאפליקציית האימות (או פתחו את הקישור בטלפון), ואז הקלידו את הקוד בן 6 הספרות.",
+        keyLabel: "מפתח",
+        openApp: "פתיחה באפליקציה",
+        codeLabel: "קוד",
+        confirm: "אישור והפעלה",
+        backupTitle: "קודי גיבוי",
+        backupNote: "שמרו אותם במקום בטוח. כל קוד עובד פעם אחת ואינו מוצג שוב.",
+        on: "אימות דו-שלבי פעיל.",
+        backupLeft: "קודי גיבוי שנותרו:",
+        disable: "כיבוי",
+        disableNote: "לכיבוי יש להזין את הסיסמה ואת קוד האימות הנוכחי (או קוד גיבוי).",
+        passwordLabel: "סיסמה",
+        wrong: "הסיסמה או הקוד שגויים.",
+        locked: "יותר מדי ניסיונות. נסו שוב מאוחר יותר.",
+        enabledToast: "האימות הדו-שלבי הופעל",
+        disabledToast: "האימות הדו-שלבי כובה",
+        resetUser: "איפוס אימות דו-שלבי",
+        resetConfirm: "לאפס את האימות הדו-שלבי של המשתמש? המשתמש יתנתק.",
+        resetDone: "האימות הדו-שלבי אופס",
+        loginCode: "קוד אימות",
+        loginCodeHint: "קוד בן 6 ספרות מהאפליקציה, או קוד גיבוי.",
+        error: "משהו השתבש. נסו שוב.",
+      },
       login: {
         title: "כניסת מנהל",
         subtitle: "הזינו את סיסמת המנהל כדי להמשיך.",
@@ -1205,6 +1261,34 @@ export const dictionaries: Record<Locale, Dict> = {
         tooShort: "Password too short (at least 10 characters)",
         wrongCurrent: "Current password is incorrect",
       },
+      twoFactor: {
+        title: "Two-step sign-in",
+        intro: "A second step at sign-in: a code from an authenticator app on your phone. It is on for your account only; until you turn it on, sign-in stays as it is.",
+        unavailable: "Two-step sign-in is not available right now (a server secret is missing).",
+        start: "Turn on",
+        addKey: "Add the key to your authenticator app (or open the link on your phone), then type the 6-digit code it shows.",
+        keyLabel: "Key",
+        openApp: "Open in app",
+        codeLabel: "Code",
+        confirm: "Confirm and turn on",
+        backupTitle: "Backup codes",
+        backupNote: "Keep them somewhere safe. Each code works once and is never shown again.",
+        on: "Two-step sign-in is on.",
+        backupLeft: "Backup codes left:",
+        disable: "Turn off",
+        disableNote: "To turn it off, enter your password and a current code (or a backup code).",
+        passwordLabel: "Password",
+        wrong: "The password or code is wrong.",
+        locked: "Too many attempts. Try again later.",
+        enabledToast: "Two-step sign-in is on",
+        disabledToast: "Two-step sign-in is off",
+        resetUser: "Reset two-step",
+        resetConfirm: "Reset this user's two-step sign-in? They will be signed out.",
+        resetDone: "Two-step sign-in reset",
+        loginCode: "Verification code",
+        loginCodeHint: "The 6-digit code from your app, or a backup code.",
+        error: "Something went wrong. Try again.",
+      },
       login: {
         title: "Admin sign in",
         subtitle: "Enter the admin password to continue.",
@@ -1644,6 +1728,34 @@ export const dictionaries: Record<Locale, Dict> = {
         mismatch: "Пароли не совпадают",
         tooShort: "Пароль слишком короткий (минимум 10 символов)",
         wrongCurrent: "Неверный текущий пароль",
+      },
+      twoFactor: {
+        title: "Двухэтапный вход",
+        intro: "Второй шаг при входе: код из приложения-аутентификатора на телефоне. Включается только для вашей учётной записи; пока он выключен, вход остаётся прежним.",
+        unavailable: "Двухэтапный вход сейчас недоступен (на сервере не задан секрет).",
+        start: "Включить",
+        addKey: "Добавьте ключ в приложение-аутентификатор (или откройте ссылку на телефоне) и введите 6-значный код.",
+        keyLabel: "Ключ",
+        openApp: "Открыть в приложении",
+        codeLabel: "Код",
+        confirm: "Подтвердить и включить",
+        backupTitle: "Резервные коды",
+        backupNote: "Храните их в надёжном месте. Каждый код действует один раз и больше не показывается.",
+        on: "Двухэтапный вход включён.",
+        backupLeft: "Осталось резервных кодов:",
+        disable: "Выключить",
+        disableNote: "Чтобы выключить, введите пароль и текущий код (или резервный код).",
+        passwordLabel: "Пароль",
+        wrong: "Неверный пароль или код.",
+        locked: "Слишком много попыток. Попробуйте позже.",
+        enabledToast: "Двухэтапный вход включён",
+        disabledToast: "Двухэтапный вход выключен",
+        resetUser: "Сбросить двухэтапный вход",
+        resetConfirm: "Сбросить двухэтапный вход этого пользователя? Он будет выведен из системы.",
+        resetDone: "Двухэтапный вход сброшен",
+        loginCode: "Код подтверждения",
+        loginCodeHint: "6-значный код из приложения или резервный код.",
+        error: "Что-то пошло не так. Попробуйте снова.",
       },
       login: {
         title: "Вход для админа",

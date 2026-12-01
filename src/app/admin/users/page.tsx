@@ -63,6 +63,13 @@ export default function AdminUsersPage() {
     setRefresh((n) => n + 1);
   }
 
+  async function resetTwoFactor(user: PublicAdminUser) {
+    if (!window.confirm(t.admin.twoFactor.resetConfirm)) return;
+    const res = await fetch(`/api/admin-users/${user.id}/2fa`, { method: "DELETE" });
+    if (!res.ok) return toast.error(t.admin.twoFactor.error);
+    toast.success(t.admin.twoFactor.resetDone);
+  }
+
   return (
     <AdminShell>
       <h1 className="text-2xl font-extrabold text-ink">{u.title}</h1>
@@ -106,6 +113,9 @@ export default function AdminUsersPage() {
                     {u.addedBy} {user.createdBy}
                   </td>
                   <td className="p-3 text-end">
+                    <Button variant="secondary" size="sm" onClick={() => resetTwoFactor(user)} className="me-2">
+                      {t.admin.twoFactor.resetUser}
+                    </Button>
                     <Button variant="danger" size="sm" onClick={() => remove(user)}>
                       {u.remove}
                     </Button>

@@ -14,6 +14,9 @@ export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Set once the password was right for an account that turned on the second step.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,8 +28,12 @@ export default function AdminLogin() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, code }),
       });
+      if (res.status === 202) {
+        setNeedsCode(true);
+        return;
+      }
       if (!res.ok) {
         setError(res.status === 429 ? t.admin.login.locked : t.admin.login.wrong);
         return;
@@ -100,6 +107,21 @@ export default function AdminLogin() {
               </button>
             </div>
           </label>
+          {needsCode && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.twoFactor.loginCode}</span>
+              <input
+                dir="ltr"
+                autoComplete="one-time-code"
+                inputMode="text"
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
+              />
+              <span className="mt-1 block text-xs text-muted">{t.admin.twoFactor.loginCodeHint}</span>
+            </label>
+          )}
           {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? t.admin.login.signingIn : t.admin.login.signIn}
