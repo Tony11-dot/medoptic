@@ -298,15 +298,22 @@ export interface Block {
 /** Where the custom block section sits on the public page. */
 export type BlocksPosition = "afterHero" | "afterProducts" | "beforeBooking" | "beforeFooter";
 
-/** An "essay" — a block of admin-written text shown over a background image. */
+/** An article ("essay"): shown as a card like a service (photo on top, title, the start of the text); tapping it
+ * opens the whole article full screen, with the same photo settings as a {@link Service}. */
 export interface Essay {
   id: string;
   title: Localized;
   body: Localized;
-  /** Background image behind the text. */
+  /** Cover photo shown on the card (URL or /uploads path). */
   image?: string;
-  /** CSS object-position for the background, e.g. "center". */
+  /** Extra photos shown as a carousel inside the full-screen article. */
+  images?: string[];
+  /** CSS object-position for the cropped cover, e.g. "center top". */
   imagePosition?: string;
+  /** CSS aspect-ratio for the photo frame, e.g. "16 / 10". */
+  aspectRatio?: string;
+  /** Optional background image for the full-screen article view. */
+  detailBg?: string;
 }
 
 /** A slide in the admin-managed hero gallery / carousel. */

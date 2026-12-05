@@ -190,6 +190,31 @@ export default function ContentAdmin() {
   const updateEssay = (id: string, patch: Partial<(typeof essays)[number]>) =>
     setEssays(essays.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   const removeEssay = (id: string) => setEssays(essays.filter((e) => e.id !== id));
+  // The same photo tools as a service: extra photos, make one the cover, reorder.
+  const addEssayImage = (id: string) => setEssays(essays.map((e) => (e.id === id ? { ...e, images: [...(e.images ?? []), ""] } : e)));
+  const setEssayImage = (id: string, idx: number, url: string) =>
+    setEssays(essays.map((e) => (e.id === id ? { ...e, images: (e.images ?? []).map((im, i) => (i === idx ? url : im)) } : e)));
+  const removeEssayImage = (id: string, idx: number) =>
+    setEssays(essays.map((e) => (e.id === id ? { ...e, images: (e.images ?? []).filter((_, i) => i !== idx) } : e)));
+  const setEssayCover = (id: string, idx: number) =>
+    setEssays(
+      essays.map((e) => {
+        if (e.id !== id) return e;
+        const imgs = [...(e.images ?? [])];
+        const chosen = imgs[idx];
+        if (!chosen) return e;
+        imgs[idx] = e.image ?? "";
+        return { ...e, image: chosen, images: imgs.filter(Boolean) };
+      }),
+    );
+  const moveEssay = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= essays.length) return;
+    const next = [...essays];
+    const [m] = next.splice(index, 1);
+    next.splice(target, 0, m);
+    setEssays(next);
+  };
 
   function updateMember(id: string, patch: Partial<TeamMember>) {
     setContent((c) =>
@@ -454,17 +479,62 @@ export default function ContentAdmin() {
                 <Button size="sm" variant="subtle" onClick={addEssay}>+ {t.admin.essay.add}</Button>
               </div>
               {essays.length === 0 && <p className="text-sm text-muted">{t.admin.essay.none}</p>}
-              {essays.map((e) => (
+              {essays.map((e, i) => (
                 <div key={e.id} className="space-y-3 rounded-xl border border-line p-4">
-                  <ImageUpload value={e.image ?? ""} icon="eye" onChange={(image) => updateEssay(e.id, { image })} />
+                  <div className="flex items-center gap-1">
+                    <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-dark">#{i + 1}</span>
+                    <div className="ms-auto flex items-center gap-1">
+                      <button type="button" onClick={() => moveEssay(i, -1)} disabled={i === 0} aria-label="up" className="grid size-7 place-items-center rounded-md border border-line text-muted transition hover:border-brand disabled:opacity-30">↑</button>
+                      <button type="button" onClick={() => moveEssay(i, 1)} disabled={i === essays.length - 1} aria-label="down" className="grid size-7 place-items-center rounded-md border border-line text-muted transition hover:border-brand disabled:opacity-30">↓</button>
+                      <button type="button" onClick={() => removeEssay(e.id)} aria-label={t.admin.essay.remove} className="grid size-7 place-items-center rounded-md bg-rose-50 text-rose-600 transition hover:bg-rose-100">✕</button>
+                    </div>
+                  </div>
+                  <span className="block text-sm font-semibold text-ink">
+                    {t.admin.svc.cover} <span className="font-normal text-muted">— {t.admin.svc.coverHint}</span>
+                  </span>
+                  <ImageUpload value={e.image ?? ""} icon="glasses" onChange={(image) => updateEssay(e.id, { image })} />
                   {e.image && (
-                    <ImagePositioner src={e.image} value={e.imagePosition} onChange={(imagePosition) => updateEssay(e.id, { imagePosition })} aspectRatio="16 / 9" />
+                    <ImagePositioner src={e.image} value={e.imagePosition} onChange={(imagePosition) => updateEssay(e.id, { imagePosition })} aspectRatio={e.aspectRatio ?? "16 / 10"} onAspectChange={(aspectRatio) => updateEssay(e.id, { aspectRatio })} />
                   )}
                   <LocalizedField label={t.admin.essay.titleField} value={e.title} onChange={(title) => updateEssay(e.id, { title })} />
-                  <LocalizedField label={t.admin.essay.bodyField} textarea rows={5} value={e.body} onChange={(body) => updateEssay(e.id, { body })} />
-                  <button onClick={() => removeEssay(e.id)} className="text-sm font-medium text-rose-600 hover:underline">
-                    {t.admin.essay.remove}
-                  </button>
+                  <LocalizedField label={t.admin.essay.bodyField} textarea rows={8} value={e.body} onChange={(body) => updateEssay(e.id, { body })} />
+                  <div className="space-y-2 border-t border-line pt-3">
+                    <span className="block text-sm font-semibold text-ink">
+                      {t.admin.svc.gallery} <span className="font-normal text-muted">— {t.admin.essay.galleryHint}</span>
+                    </span>
+                    {(e.images ?? []).map((img, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <div className="flex-1">
+                          <ImageUpload value={img} icon="glasses" onChange={(url) => setEssayImage(e.id, idx, url)} />
+                        </div>
+                        {img && (
+                          <button
+                            type="button"
+                            onClick={() => setEssayCover(e.id, idx)}
+                            title={t.admin.svc.setCover}
+                            className="shrink-0 rounded-md border border-line px-2 py-1 text-xs font-semibold text-brand-dark transition hover:border-brand"
+                          >
+                            ★ {t.admin.svc.setCover}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeEssayImage(e.id, idx)}
+                          aria-label={t.admin.actions.delete}
+                          className="grid size-7 shrink-0 place-items-center rounded-md bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                    <Button size="sm" variant="subtle" onClick={() => addEssayImage(e.id)}>+ {t.admin.svc.addPhoto}</Button>
+                  </div>
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold text-ink">
+                      {t.admin.svc.detailBg} <span className="font-normal text-muted">— {t.admin.svc.detailBgHint}</span>
+                    </span>
+                    <ImageUpload value={e.detailBg ?? ""} icon="eye" onChange={(detailBg) => updateEssay(e.id, { detailBg })} />
+                  </div>
                 </div>
               ))}
             </div>
