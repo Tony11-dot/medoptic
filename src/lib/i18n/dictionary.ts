@@ -372,7 +372,7 @@ export interface Dict {
       contentSub: string;
     };
     contentTabs: { hero: string; gallery: string; team: string; services: string; reviews: string; essays: string; blocks: string; footer: string; backgrounds: string; layout: string };
-    essay: { subtitle: string; titleField: string; bodyField: string; add: string; remove: string; none: string };
+    essay: { subtitle: string; titleField: string; bodyField: string; add: string; remove: string; none: string; galleryHint: string };
     bg: { subtitle: string };
     preview: { label: string };
     toasts: { saved: string; saveError: string };
@@ -857,7 +857,7 @@ export const dictionaries: Record<Locale, Dict> = {
         contentSub: "עריכת טקסט, גופנים ותמונות. התצוגה מתעדכנת תוך כדי; השינויים נשמרים בלחיצה.",
       },
       contentTabs: { hero: "מי אנחנו", gallery: "גלריה", team: "אופטומטריסטים", services: "שירותים", reviews: "ביקורות", essays: "מאמרים", blocks: "בלוקים", footer: "כותרת תחתונה", backgrounds: "רקעים", layout: "סדר" },
-      essay: { subtitle: "הוסיפו מקטעי טקסט עם תמונת רקע.", titleField: "כותרת", bodyField: "טקסט", add: "הוספת מאמר", remove: "הסרה", none: "אין מאמרים עדיין." },
+      essay: { subtitle: "המאמרים מוצגים ככרטיסים, כמו השירותים; בלחיצה נפתח המאמר המלא.", titleField: "כותרת", bodyField: "טקסט", add: "הוספת מאמר", remove: "הסרה", none: "אין מאמרים עדיין.", galleryHint: "מוצגות כקרוסלה במסך המלא של המאמר" },
       bg: { subtitle: "העלו תמונת רקע לכל מקטע. התמונה תופיע מטושטשת מאחורי התוכן." },
       preview: { label: "תצוגה חיה — מתעדכנת בעת שמירה" },
       toasts: { saved: "נשמר — באתר עכשיו", saveError: "השמירה נכשלה" },
@@ -1326,7 +1326,7 @@ export const dictionaries: Record<Locale, Dict> = {
         contentSub: "Edit text, fonts and images. The preview updates as you type; changes go live on save.",
       },
       contentTabs: { hero: "Who We Are", gallery: "Gallery", team: "Optometrists", services: "Services", reviews: "Reviews", essays: "Essays", blocks: "Blocks", footer: "Footer", backgrounds: "Backgrounds", layout: "Layout" },
-      essay: { subtitle: "Add blocks of text over a background image.", titleField: "Title", bodyField: "Text", add: "Add essay", remove: "Remove", none: "No essays yet." },
+      essay: { subtitle: "Articles show as cards, like the services; tapping one opens the whole article.", titleField: "Title", bodyField: "Text", add: "Add article", remove: "Remove", none: "No articles yet.", galleryHint: "shown as a carousel in the full-screen article" },
       bg: { subtitle: "Upload a background image for any section. It appears softly behind the content." },
       preview: { label: "Live preview — updates when you Save" },
       toasts: { saved: "Saved — live on the site", saveError: "Could not save" },
@@ -1795,7 +1795,7 @@ export const dictionaries: Record<Locale, Dict> = {
         contentSub: "Редактирование текста, шрифтов и изображений. Предпросмотр обновляется на лету; изменения публикуются при сохранении.",
       },
       contentTabs: { hero: "О нас", gallery: "Галерея", team: "Оптометристы", services: "Услуги", reviews: "Отзывы", essays: "Статьи", blocks: "Блоки", footer: "Подвал", backgrounds: "Фоны", layout: "Порядок" },
-      essay: { subtitle: "Добавьте блоки текста на фоновом изображении.", titleField: "Заголовок", bodyField: "Текст", add: "Добавить статью", remove: "Удалить", none: "Пока нет статей." },
+      essay: { subtitle: "Статьи показываются карточками, как услуги; по нажатию открывается вся статья.", titleField: "Заголовок", bodyField: "Текст", add: "Добавить статью", remove: "Удалить", none: "Пока нет статей.", galleryHint: "показываются каруселью в полноэкранной статье" },
       bg: { subtitle: "Загрузите фоновое изображение для раздела. Оно появится мягко за контентом." },
       preview: { label: "Живой предпросмотр — обновляется при сохранении" },
       toasts: { saved: "Сохранено — опубликовано на сайте", saveError: "Не удалось сохранить" },
