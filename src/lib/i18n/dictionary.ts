@@ -36,6 +36,13 @@ export interface Dict {
     readLess: string;
     empty: string;
   };
+  essays: {
+    eyebrow: string;
+    heading: string;
+    subheading: string;
+    readMore: string;
+    close: string;
+  };
   products: {
     eyebrow: string;
     heading: string;
@@ -528,6 +535,7 @@ export const dictionaries: Record<Locale, Dict> = {
     hero: { badge: "ברוכים הבאים ל-MEDOPTIC", cta: "קביעת תור עכשיו", secondary: "לגלריה" },
     gallery: { eyebrow: "הצצה אלינו", heading: "גלריה", subheading: "רגעים, מוצרים והאווירה אצלנו בחנות." },
     services: { eyebrow: "מה אנחנו מציעים", heading: "השירותים שלנו", subheading: "בחרו את השירות המתאים לכם וקבעו תור בקלות.", book: "קביעת תור", readMore: "קרא עוד", readLess: "הצג פחות", empty: "אין שירותים זמינים כרגע." },
+    essays: { eyebrow: "קריאה מומלצת", heading: "מאמרים", subheading: "מידע וטיפים מהצוות שלנו על בריאות העיניים.", readMore: "לקריאת המאמר", close: "סגירה" },
     products: {
       eyebrow: "הקולקציה שלנו",
       heading: "המוצרים שלנו",
@@ -992,10 +1000,11 @@ export const dictionaries: Record<Locale, Dict> = {
   en: {
     dir: "ltr",
     langName: "English",
-    nav: { home: "Who We Are", products: "Our Products", gallery: "Gallery", team: "Optometrists", services: "Our Services", reviews: "Reviews", essays: "Essays", book: "Book", contact: "Contact" },
+    nav: { home: "Who We Are", products: "Our Products", gallery: "Gallery", team: "Optometrists", services: "Our Services", reviews: "Reviews", essays: "Articles", book: "Book", contact: "Contact" },
     hero: { badge: "Welcome to MEDOPTIC", cta: "Book Appointment Now", secondary: "See gallery" },
     gallery: { eyebrow: "A look inside", heading: "Gallery", subheading: "Moments, frames and the atmosphere at our store." },
     services: { eyebrow: "What we offer", heading: "Our Services", subheading: "Choose the service that fits you and book in a few taps.", book: "Book this", readMore: "Read more", readLess: "Show less", empty: "No services available right now." },
+    essays: { eyebrow: "Worth reading", heading: "Articles", subheading: "Eye-health tips and information from our team.", readMore: "Read the article", close: "Close" },
     products: {
       eyebrow: "Our collection",
       heading: "Our Products",
@@ -1464,6 +1473,7 @@ export const dictionaries: Record<Locale, Dict> = {
     hero: { badge: "Добро пожаловать в MEDOPTIC", cta: "Записаться сейчас", secondary: "Смотреть галерею" },
     gallery: { eyebrow: "Загляните к нам", heading: "Галерея", subheading: "Моменты, оправы и атмосфера нашего магазина." },
     services: { eyebrow: "Что мы предлагаем", heading: "Наши услуги", subheading: "Выберите подходящую услугу и запишитесь за пару касаний.", book: "Записаться", readMore: "Подробнее", readLess: "Свернуть", empty: "Сейчас нет доступных услуг." },
+    essays: { eyebrow: "Полезно знать", heading: "Статьи", subheading: "Советы и информация о здоровье глаз от нашей команды.", readMore: "Читать статью", close: "Закрыть" },
     products: {
       eyebrow: "Наша коллекция",
       heading: "Наша продукция",

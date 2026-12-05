@@ -18,7 +18,7 @@ import { emptyLocalized } from "@/lib/localized";
 
 type Tab = "hero" | "gallery" | "team" | "services" | "reviews" | "essays" | "footer" | "blocks" | "backgrounds";
 
-const BG_SECTIONS = ["home", "gallery", "team", "services", "reviews", "book"] as const;
+const BG_SECTIONS = ["home", "gallery", "team", "services", "reviews", "essays", "book"] as const;
 
 const plainInput =
   "h-10 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10";
