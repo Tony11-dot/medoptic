@@ -70,7 +70,7 @@ export default async function HomePage() {
         openingRules={bookingSettings.rules}
       />
     ),
-    essays: <Essays key="essays" essays={content.essays ?? []} />,
+    essays: <Essays key="essays" essays={content.essays ?? []} bg={bg("essays")} />,
     book: <Booking key="book" bg={bg("book")} />,
     contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} />,
   };
