@@ -5,7 +5,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
-import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
+import { passwordProblem } from "@/lib/passwordRules";
 import { inputClsFull as inputCls } from "@/components/admin/adminUi";
 import { TwoFactorPanel } from "@/components/admin/TwoFactorPanel";
 
@@ -19,7 +19,8 @@ export default function SettingsPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (next.length < MIN_PASSWORD_LENGTH) return toast.error(t.admin.settings.tooShort);
+    const problem = passwordProblem(next);
+    if (problem) return toast.error(problem === "too_common" ? t.admin.settings.tooCommon : t.admin.settings.tooShort);
     if (next !== confirm) return toast.error(t.admin.settings.mismatch);
     setSaving(true);
     try {
@@ -30,7 +31,10 @@ export default function SettingsPage() {
       });
       if (res.status === 403) return toast.error(t.admin.settings.wrongCurrent);
       if (res.status === 429) return toast.error(t.admin.login.locked);
-      if (res.status === 422) return toast.error(t.admin.settings.tooShort);
+      if (res.status === 422) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        return toast.error(body.error === "too_common" ? t.admin.settings.tooCommon : t.admin.settings.tooShort);
+      }
       if (!res.ok) throw new Error();
       toast.success(t.admin.settings.saved);
       setCurrent("");

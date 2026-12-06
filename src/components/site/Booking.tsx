@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { useToast } from "@/components/ui/Toast";
@@ -30,6 +31,8 @@ export function Booking({ bg }: { bg?: string }) {
   const toast = useToast();
   const [step, setStep] = useState<"details" | "time">("details");
   const [done, setDone] = useState(false);
+  // Hidden from people; a bot that fills every field fills this too (see the API).
+  const [trap, setTrap] = useState("");
   const [services, setServices] = useState<Service[]>([]);
 
   // The hour grid for the chosen service.
@@ -140,7 +143,7 @@ export function Booking({ bg }: { bg?: string }) {
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, appointmentAt: selectedSlot.iso }),
+        body: JSON.stringify({ ...values, appointmentAt: selectedSlot.iso, [BOOKING_TRAP_FIELD]: trap || undefined }),
       });
       if (res.status === 409 || res.status === 422) {
         // Cinema-style: the seat was grabbed first, or the slot slid into the
@@ -332,6 +335,12 @@ export function Booking({ bg }: { bg?: string }) {
                 exit={{ opacity: 0 }}
                 className="grid gap-4 sm:grid-cols-2"
               >
+                <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
+                  <label>
+                    Leave this field empty
+                    <input type="text" name={BOOKING_TRAP_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+                  </label>
+                </div>
                 <Field label={t.booking.firstName} error={errors.firstName && t.booking.errors.required} errId={errId("firstName")}>
                   <input
                     autoComplete="given-name"

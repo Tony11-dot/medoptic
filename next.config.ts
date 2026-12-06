@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Cache-Control", value: "no-store" },
+          // The admin area must never appear in search results.
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
       {

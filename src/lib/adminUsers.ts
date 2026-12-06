@@ -6,7 +6,7 @@
 import "server-only";
 import { createHash } from "crypto";
 import { kv } from "./redis";
-import { MIN_PASSWORD_LENGTH } from "./passwordRules";
+import { passwordProblem } from "./passwordRules";
 import { hashPassword, newSalt } from "./passwordHash";
 import { destroySessionsOf } from "./session";
 
@@ -65,7 +65,7 @@ export async function listUsers(): Promise<PublicAdminUser[]> {
 
 export type AddUserResult =
   | { ok: true; user: PublicAdminUser }
-  | { ok: false; reason: "invalid_name" | "invalid_email" | "too_short" | "exists" | "too_many" };
+  | { ok: false; reason: "invalid_name" | "invalid_email" | "too_short" | "too_common" | "exists" | "too_many" };
 
 export async function addUser(
   input: { name: string; email: string; password: string },
@@ -75,7 +75,8 @@ export async function addUser(
   const email = normalizeEmail(input.email);
   if (!name) return { ok: false, reason: "invalid_name" };
   if (!looksLikeEmail(email)) return { ok: false, reason: "invalid_email" };
-  if (input.password.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: "too_short" };
+  const problem = passwordProblem(input.password);
+  if (problem) return { ok: false, reason: problem };
   if (await findUserByEmail(email)) return { ok: false, reason: "exists" };
   if ((await listUsers()).length >= MAX_USERS) return { ok: false, reason: "too_many" };
   const salt = newSalt();

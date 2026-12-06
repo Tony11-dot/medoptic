@@ -302,7 +302,7 @@ export interface Dict {
       removeConfirm: string;
       removed: string;
       addedBy: string;
-      errors: { invalid_name: string; invalid_email: string; too_short: string; exists: string; too_many: string };
+      errors: { invalid_name: string; invalid_email: string; too_short: string; too_common: string; exists: string; too_many: string };
     };
     settings: {
       title: string;
@@ -314,6 +314,7 @@ export interface Dict {
       saved: string;
       mismatch: string;
       tooShort: string;
+      tooCommon: string;
       wrongCurrent: string;
     };
     twoFactor: {
@@ -787,7 +788,7 @@ export const dictionaries: Record<Locale, Dict> = {
         removeConfirm: "להסיר את המשתמש? הוא ינותק מיד.",
         removed: "המשתמש הוסר",
         addedBy: "נוסף על ידי",
-        errors: { invalid_name: "יש להזין שם.", invalid_email: "כתובת אימייל לא תקינה.", too_short: "הסיסמה קצרה מדי (לפחות 10 תווים).", exists: "כבר קיים משתמש עם האימייל הזה.", too_many: "הגעתם למספר המשתמשים המרבי." },
+        errors: { invalid_name: "יש להזין שם.", invalid_email: "כתובת אימייל לא תקינה.", too_short: "הסיסמה קצרה מדי (לפחות 10 תווים).", too_common: "הסיסמה קלה מדי לניחוש (סיסמה נפוצה, רצף או מילה כמו medoptic). בחרו סיסמה אחרת.", exists: "כבר קיים משתמש עם האימייל הזה.", too_many: "הגעתם למספר המשתמשים המרבי." },
       },
       settings: {
         title: "הגדרות",
@@ -799,6 +800,7 @@ export const dictionaries: Record<Locale, Dict> = {
         saved: "הסיסמה עודכנה",
         mismatch: "הסיסמאות אינן תואמות",
         tooShort: "הסיסמה קצרה מדי (לפחות 10 תווים)",
+        tooCommon: "הסיסמה קלה מדי לניחוש (סיסמה נפוצה, רצף או מילה כמו medoptic). בחרו סיסמה אחרת.",
         wrongCurrent: "הסיסמה הנוכחית שגויה",
       },
       twoFactor: {
@@ -1256,7 +1258,7 @@ export const dictionaries: Record<Locale, Dict> = {
         removeConfirm: "Remove this user? They are signed out immediately.",
         removed: "User removed",
         addedBy: "Added by",
-        errors: { invalid_name: "Enter a name.", invalid_email: "That email address is not valid.", too_short: "The password is too short (at least 10 characters).", exists: "A user with this email already exists.", too_many: "The maximum number of users is reached." },
+        errors: { invalid_name: "Enter a name.", invalid_email: "That email address is not valid.", too_short: "The password is too short (at least 10 characters).", too_common: "That password is too easy to guess (a common password, a sequence or a word like medoptic). Choose another.", exists: "A user with this email already exists.", too_many: "The maximum number of users is reached." },
       },
       settings: {
         title: "Settings",
@@ -1268,6 +1270,7 @@ export const dictionaries: Record<Locale, Dict> = {
         saved: "Password updated",
         mismatch: "Passwords don't match",
         tooShort: "Password too short (at least 10 characters)",
+        tooCommon: "That password is too easy to guess (a common password, a sequence or a word like medoptic). Choose another.",
         wrongCurrent: "Current password is incorrect",
       },
       twoFactor: {
@@ -1725,7 +1728,7 @@ export const dictionaries: Record<Locale, Dict> = {
         removeConfirm: "Удалить пользователя? Он будет немедленно отключён.",
         removed: "Пользователь удалён",
         addedBy: "Добавил(а)",
-        errors: { invalid_name: "Введите имя.", invalid_email: "Некорректный адрес email.", too_short: "Пароль слишком короткий (не менее 10 символов).", exists: "Пользователь с таким email уже существует.", too_many: "Достигнуто максимальное число пользователей." },
+        errors: { invalid_name: "Введите имя.", invalid_email: "Некорректный адрес email.", too_short: "Пароль слишком короткий (не менее 10 символов).", too_common: "Этот пароль слишком легко угадать (распространённый пароль, последовательность или слово вроде medoptic). Выберите другой.", exists: "Пользователь с таким email уже существует.", too_many: "Достигнуто максимальное число пользователей." },
       },
       settings: {
         title: "Настройки",
@@ -1737,6 +1740,7 @@ export const dictionaries: Record<Locale, Dict> = {
         saved: "Пароль обновлён",
         mismatch: "Пароли не совпадают",
         tooShort: "Пароль слишком короткий (минимум 10 символов)",
+        tooCommon: "Этот пароль слишком легко угадать (распространённый пароль, последовательность или слово вроде medoptic). Выберите другой.",
         wrongCurrent: "Неверный текущий пароль",
       },
       twoFactor: {
