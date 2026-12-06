@@ -104,11 +104,12 @@ test("changing the password ends every old session and the new password works", 
   assert.equal((await login("1.1.1.1", "", GOOD)).ok, false);
 });
 
-test("new passwords need 10 characters; the wrong current password is refused", async (t) => {
+test("new passwords need 10 characters and can't be common; the wrong current password is refused", async (t) => {
   t.mock.method(console, "warn", () => {});
   process.env.ADMIN_PASSWORD = GOOD;
   assert.deepEqual(await changePassword("1.1.1.1", OWNER, GOOD, "123456789"), { ok: false, reason: "too_short" });
-  assert.equal((await changePassword("1.1.1.1", OWNER, GOOD, "1234567890")).ok, true);
+  assert.deepEqual(await changePassword("1.1.1.1", OWNER, GOOD, "1234567890"), { ok: false, reason: "too_common" });
+  assert.equal((await changePassword("1.1.1.1", OWNER, GOOD, "lenses-and-frames-77")).ok, true);
   assert.deepEqual(await changePassword("1.1.1.1", OWNER, "nope", "another long one"), { ok: false, reason: "wrong_current" });
 });
 

@@ -1,17 +1,24 @@
-import { randomUUID } from "crypto";
-import { getAppointments, updateAppointments, getServices, getBookingSettings, getVacations } from "@/lib/db";
+import { createHash, randomUUID } from "crypto";
+import { bumpDailyCounter, getAppointments, updateAppointments, getServices, getBookingSettings, getVacations } from "@/lib/db";
 import { phoneKey, validateAppointment } from "@/lib/validation";
 import { adminRoute, readJson } from "@/lib/api";
 import { isUpcoming, logAppointmentEvent, stampNotified } from "@/lib/appointments";
 import { notifyCustomer, notifyAdminNewBooking, resolveServiceLabel } from "@/lib/notify";
 import { durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
 import type { Appointment } from "@/lib/types";
 
 // Abuse guards on the public booking endpoint (it reserves slots and triggers
 // SMS/email sends, so both slot-hoarding and cost abuse must be bounded).
 const MAX_BOOKINGS_PER_IP_WINDOW = 5; // per 10 minutes
 const MAX_ACTIVE_PER_PHONE = 3;
+// Per-address and whole-site daily ceilings: a script rotating IPs still can't
+// email one stranger over and over or fill the calendar. Real customers book far
+// less than this; over a limit the form shows its "please call us" message.
+const MAX_BOOKINGS_PER_EMAIL_DAY = 3;
+const MAX_BOOKINGS_PER_PHONE_DAY = 5;
+const DEFAULT_BOOKINGS_DAILY_LIMIT = 100;
 const DECLINED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 // GET — every appointment, newest first (admin only).
@@ -38,6 +45,12 @@ export async function POST(request: Request) {
   const read = await readJson(request);
   if ("error" in read) return read.error;
 
+  // A filled trap field means a bot: answer like a success, store and send nothing.
+  const trap = (read.body as Record<string, unknown> | null)?.[BOOKING_TRAP_FIELD];
+  if (typeof trap === "string" && trap.trim()) {
+    return Response.json({ appointment: { id: randomUUID() } }, { status: 201 });
+  }
+
   // Only allow booking a service that currently exists and is enabled.
   const [services, settings, vacations] = await Promise.all([
     getServices(),
@@ -48,6 +61,19 @@ export async function POST(request: Request) {
   const result = validateAppointment(read.body, validIds);
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 422 });
+  }
+
+  // Daily limits per phone and per email (hashed, so no address sits in Redis), then the site-wide ceiling.
+  const tooMany = Response.json({ error: "Too many requests" }, { status: 429 });
+  if (!(await rateLimit(`book-phone:${phoneKey(result.value.phone)}`, MAX_BOOKINGS_PER_PHONE_DAY, 24 * 3600))) return tooMany;
+  if (result.value.email) {
+    const emailKey = createHash("sha256").update(result.value.email.trim().toLowerCase()).digest("hex").slice(0, 32);
+    if (!(await rateLimit(`book-email:${emailKey}`, MAX_BOOKINGS_PER_EMAIL_DAY, 24 * 3600))) return tooMany;
+  }
+  const dailyLimit = Number(process.env.BOOKINGS_DAILY_LIMIT) || DEFAULT_BOOKINGS_DAILY_LIMIT;
+  if ((await bumpDailyCounter("bookings")) > dailyLimit) {
+    console.error("[appointments] daily booking ceiling reached; booking refused");
+    return tooMany;
   }
 
   const service = services.find((s) => s.id === result.value.service)!;

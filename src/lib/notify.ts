@@ -5,6 +5,7 @@ import "server-only";
 import { emailMessage, mailTransport } from "./mail";
 import { BUSINESS_TZ } from "./schedule";
 import { maySendSms } from "./smsCeiling";
+import { maySendCustomerEmail } from "./emailCeiling";
 import type { Appointment, ReminderChannel } from "./types";
 
 // Business sender identity — the account that messages reach customers from.
@@ -223,6 +224,10 @@ async function dispatch(
       recipients.push(appt.phone);
       await sendSms(appt.phone, message);
     } else if (appt.email) {
+      if (!(await maySendCustomerEmail())) {
+        console.error("[notify:email] daily customer email ceiling reached; message not sent");
+        continue;
+      }
       recipients.push(appt.email);
       await sendEmail(appt.email, email?.subject ?? `${BUSINESS.name} — appointment update`, message, email?.html);
     }

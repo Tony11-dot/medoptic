@@ -10,7 +10,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "crypto";
 import { getSettings, updateSettings } from "./db";
 import { findUserByEmail, findUserById, normalizeEmail, saveUser, userIdFor, type AdminUser } from "./adminUsers";
-import { MIN_PASSWORD_LENGTH } from "./passwordRules";
+import { passwordProblem } from "./passwordRules";
 import { hashPassword, newSalt, passwordMatches } from "./passwordHash";
 import { clearHits, countHit, hitsSoFar } from "./rateLimit";
 import { createSession, destroySessionsOf, OWNER, OWNER_ID, type AdminIdentity } from "./session";
@@ -154,7 +154,7 @@ export async function login(ip: string, rawEmail: string, password: string, code
 
 export type ChangePasswordResult =
   | { ok: true; token: string }
-  | { ok: false; reason: "too_short" | "wrong_current" | "locked" };
+  | { ok: false; reason: "too_short" | "too_common" | "wrong_current" | "locked" };
 
 /** Change the signed-in admin's own password. Every session of that person
  * ends, including this one, whose holder gets a fresh one so they aren't thrown
@@ -166,7 +166,8 @@ export async function changePassword(
   current: string,
   next: string,
 ): Promise<ChangePasswordResult> {
-  if (next.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: "too_short" };
+  const problem = passwordProblem(next);
+  if (problem) return { ok: false, reason: problem };
   if (await lockedOut(ip, who.id)) return { ok: false, reason: "locked" };
 
   const user = who.isOwner ? null : await findUserById(who.id);

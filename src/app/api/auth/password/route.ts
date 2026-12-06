@@ -11,7 +11,7 @@ export const POST = adminRoute(async (request, _context, admin) => {
 
   const result = await changePassword(clientIp(request), admin, String(read.body.current ?? ""), String(read.body.next ?? ""));
   if (!result.ok) {
-    const status = { too_short: 422, wrong_current: 403, locked: 429 }[result.reason];
+    const status = { too_short: 422, too_common: 422, wrong_current: 403, locked: 429 }[result.reason];
     return Response.json({ error: result.reason }, { status });
   }
 
