@@ -27,7 +27,7 @@ function isPhotoReview(rev: Review) {
 function Stars({ rating }: { rating: number }) {
   const r = Math.max(0, Math.min(5, Math.round(rating)));
   return (
-    <div className="flex gap-0.5 text-2xl leading-none" aria-label={`${r} / 5`}>
+    <div className="flex gap-0.5 text-2xl leading-none" role="img" aria-label={`${r} / 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <span key={n} className={n <= r ? "text-amber-400" : "text-line"} aria-hidden>
           ★
@@ -194,6 +194,9 @@ export function Reviews({
             <div
               ref={trackRef}
               dir="ltr"
+              tabIndex={0}
+              role="region"
+              aria-label={t.reviews.heading}
               onClick={(e) => onSurfaceClick(e) && !pinned && settle()}
               onTouchStart={(e) => {
                 touching.current = true;

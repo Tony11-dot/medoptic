@@ -84,9 +84,6 @@ export function Services({ services, bg }: { services: Service[]; bg?: string })
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.5, delay: (i % 3) * 0.1, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => setOpenId(s.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpenId(s.id)}
                 className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-card"
               >
                 {s.image ? (
@@ -101,7 +98,15 @@ export function Services({ services, bg }: { services: Service[]; bg?: string })
                   </div>
                 )}
                 <div className="flex flex-1 flex-col p-5 pt-4">
-                  <h3 className="whitespace-pre-line text-xl font-bold text-ink">{pick(s.label)}</h3>
+                  <h3 className="whitespace-pre-line text-xl font-bold text-ink">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setOpenId(s.id); }}
+                      className="text-start hover:text-brand-dark focus-visible:underline"
+                    >
+                      {pick(s.label)}
+                    </button>
+                  </h3>
                   {desc && (
                     <p className={`mt-2 whitespace-pre-line text-base leading-relaxed text-muted ${expanded ? "" : "line-clamp-3"}`}>{desc}</p>
                   )}
