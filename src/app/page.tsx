@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { promises as fs } from "fs";
 import path from "path";
-import { getBookingSettings, getContent, getServices } from "@/lib/db";
+import { getBookingSettings, getContent, getServices, getVacations } from "@/lib/db";
 import { Navbar } from "@/components/site/Navbar";
 import { ScrollProgress } from "@/components/site/ScrollProgress";
 import { Hero } from "@/components/site/Hero";
@@ -14,6 +14,7 @@ import { Booking } from "@/components/site/Booking";
 import { Footer } from "@/components/site/Footer";
 import { BlocksLive } from "@/components/site/Blocks";
 import { getGoogleRating, getGoogleReviews } from "@/lib/reviews";
+import { dateStrInTz, upcomingExtraHours } from "@/lib/schedule";
 import type { BlocksPosition, Review } from "@/lib/types";
 
 // Always render fresh so admin edits to content show immediately.
@@ -31,13 +32,20 @@ async function fileBg(name: string): Promise<string | undefined> {
 }
 
 export default async function HomePage() {
-  const [content, services, bookingSettings] = await Promise.all([getContent(), getServices(), getBookingSettings()]);
+  const [content, services, bookingSettings, vacations] = await Promise.all([
+    getContent(),
+    getServices(),
+    getBookingSettings(),
+    getVacations(),
+  ]);
   // Live Google rating when a Place ID + API key are configured, else the
   // admin-entered figures.
   const rating =
     (await getGoogleRating(content.googlePlaceId)) ??
     (content.googleRating ? { rating: content.googleRating, count: content.googleReviewCount ?? 0 } : null);
   const enabledServices = services.filter((s) => s.enabled).sort((a, b) => a.order - b.order);
+  // Extra opening hours customers can still book, shown under the hours.
+  const extraHours = upcomingExtraHours(bookingSettings, dateStrInTz(new Date()), vacations);
 
   const position: BlocksPosition = content.blocksPosition ?? "afterProducts";
   const bg = (id: string) => content.backgrounds?.[id];
@@ -68,11 +76,12 @@ export default async function HomePage() {
         rating={rating}
         footer={content.footer}
         openingRules={bookingSettings.rules}
+        extraHours={extraHours}
       />
     ),
     essays: <Essays key="essays" essays={content.essays ?? []} bg={bg("essays")} />,
     book: <Booking key="book" bg={bg("book")} />,
-    contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} />,
+    contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} extraHours={extraHours} />,
   };
   const DEFAULT_ORDER = ["home", "gallery", "team", "services", "reviews", "essays", "book", "contact"];
   const order = (content.sectionOrder ?? DEFAULT_ORDER).filter((id) => id in sectionEls);

@@ -8,17 +8,33 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import {
   DEFAULT_DURATION_MINUTES,
   DEFAULT_WINDOW_DAYS,
+  MAX_EXTRA_HOURS,
   MAX_NOTE_LENGTH,
   MAX_WINDOW_DAYS,
+  addDays,
+  dateStrInTz,
   formatOpeningRows,
+  isVacationDate,
   noteText,
   parseDurationInput,
   timeToMinutes,
+  upcomingExtraHours,
+  weekdayOf,
+  weekdayWindows,
 } from "@/lib/schedule";
-import { localizedOr, type BookingSettings, type Localized, type OpeningRule, type Service } from "@/lib/types";
+import {
+  localizedOr,
+  type BookingSettings,
+  type ExtraHours,
+  type Localized,
+  type OpeningRule,
+  type Service,
+  type VacationRange,
+} from "@/lib/types";
 import { LocalizedField } from "@/components/admin/LocalizedField";
 import { inputCls } from "@/components/admin/adminUi";
-import { TimeField } from "@/components/ui/DatePicker";
+import { DateField, TimeField } from "@/components/ui/DatePicker";
+import { ExtraHoursList } from "@/components/site/ExtraHoursList";
 import { cn } from "@/lib/cn";
 
 // Israel week: Sunday first.
@@ -34,6 +50,17 @@ const normalizeWindow = (v: number) =>
 const normalizeDuration = (v: number | undefined) =>
   v && v > 0 ? parseDurationInput(v) ?? DEFAULT_DURATION_MINUTES : DEFAULT_DURATION_MINUTES;
 
+/** "HH:MM" plus `hours`, kept inside the day. */
+const plusHours = (time: string, hours: number) => {
+  const m = Math.min(timeToMinutes(time) + hours * 60, 23 * 60 + 59);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+
+const windowsText = (windows: { start: string; end: string }[]) => windows.map((w) => `${w.start}–${w.end}`).join(", ");
+
+const extraValid = (x: ExtraHours, today: string) =>
+  !!x.date && x.date >= today && !!x.start && !!x.end && timeToMinutes(x.start) < timeToMinutes(x.end);
+
 export default function SchedulePage() {
   const toast = useToast();
   const { t, locale } = useI18n();
@@ -42,12 +69,24 @@ export default function SchedulePage() {
   // Durations as loaded, so saving only PATCHes services that actually changed.
   const [loadedDurations, setLoadedDurations] = useState<Map<string, number | undefined>>(new Map());
   const [saving, setSaving] = useState(false);
+  // Closures, to warn when an extra date falls inside one (it stays closed).
+  const [vacations, setVacations] = useState<VacationRange[]>([]);
 
   useEffect(() => {
+    const today = dateStrInTz(new Date());
     fetch("/api/booking-settings")
       .then((r) => r.json())
-      .then((d) => setSettings(d.settings ?? EMPTY_SETTINGS))
+      .then((d) => {
+        const loaded: BookingSettings = d.settings ?? EMPTY_SETTINGS;
+        // Dates already gone are of no use to anyone: leave them out, and the
+        // next save drops them.
+        setSettings({ ...loaded, extraHours: (loaded.extraHours ?? []).filter((x) => x.date >= today) });
+      })
       .catch(() => setSettings(EMPTY_SETTINGS));
+    fetch("/api/vacations")
+      .then((r) => (r.ok ? r.json() : { vacations: [] }))
+      .then((d) => setVacations(d.vacations ?? []))
+      .catch(() => setVacations([]));
     fetch("/api/services?all=1")
       .then((r) => (r.ok ? r.json() : { services: [] }))
       .then((d) => {
@@ -71,6 +110,25 @@ export default function SchedulePage() {
       days: rule.days.includes(day) ? rule.days.filter((d) => d !== day) : [...rule.days, day].sort(),
     });
 
+  const updateExtra = (id: string, patch: Partial<ExtraHours>) =>
+    setSettings((s) =>
+      s ? { ...s, extraHours: (s.extraHours ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x)) } : s,
+    );
+  const removeExtra = (id: string) =>
+    setSettings((s) => (s ? { ...s, extraHours: (s.extraHours ?? []).filter((x) => x.id !== id) } : s));
+  // A new date starts today, from closing time for two hours (10:00–12:00 on
+  // a day that's normally closed) — the usual "open a bit later" case.
+  const addExtra = () =>
+    setSettings((s) => {
+      if (!s) return s;
+      const date = dateStrInTz(new Date());
+      const regular = weekdayWindows(s.rules, weekdayOf(date));
+      const closing = regular.length ? regular[regular.length - 1].end : "";
+      const start = closing && timeToMinutes(closing) <= 22 * 60 ? closing : "10:00";
+      const extra: ExtraHours = { id: `x-${Date.now()}`, date, start, end: plusHours(start, 2) };
+      return { ...s, extraHours: [...(s.extraHours ?? []), extra] };
+    });
+
   const setDuration = (id: string, durationMinutes: number) =>
     setServices((list) => list.map((s) => (s.id === id ? { ...s, durationMinutes } : s)));
 
@@ -83,10 +141,21 @@ export default function SchedulePage() {
       toast.error(t.admin.schedule.invalidRule);
       return;
     }
+    const today = dateStrInTz(new Date());
+    if (!(settings.extraHours ?? []).every((x) => extraValid(x, today))) {
+      toast.error(t.admin.schedule.invalidExtra);
+      return;
+    }
     setSaving(true);
     try {
       // Normalize half-typed numbers and reflect what actually gets saved.
-      const normalized: BookingSettings = { ...settings, windowDays: normalizeWindow(settings.windowDays) };
+      const normalized: BookingSettings = {
+        ...settings,
+        windowDays: normalizeWindow(settings.windowDays),
+        extraHours: [...(settings.extraHours ?? [])].sort(
+          (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
+        ),
+      };
       const fixedServices = services.map((s) => ({ ...s, durationMinutes: normalizeDuration(s.durationMinutes) }));
       setSettings(normalized);
       setServices(fixedServices);
@@ -125,6 +194,11 @@ export default function SchedulePage() {
   }
 
   const previewRows = formatOpeningRows(settings.rules, t.weekdaysShort);
+  const today = dateStrInTz(new Date());
+  const windowDays = normalizeWindow(settings.windowDays);
+  const extraHours = settings.extraHours ?? [];
+  const shortDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
   return (
     <AdminShell>
@@ -243,6 +317,121 @@ export default function SchedulePage() {
             </label>
           </section>
 
+          {/* Extra hours on chosen dates — on top of the regular hours, which
+              the day keeps following. */}
+          <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-ink">{t.admin.schedule.extraTitle}</h2>
+                <p className="mt-0.5 text-sm text-muted">{t.admin.schedule.extraHint}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="subtle"
+                onClick={addExtra}
+                disabled={extraHours.length >= MAX_EXTRA_HOURS}
+                className="shrink-0"
+              >
+                + {t.admin.schedule.addExtra}
+              </Button>
+            </div>
+
+            {extraHours.length === 0 && <p className="mt-4 text-sm text-muted">{t.admin.schedule.noExtra}</p>}
+
+            <div className="mt-4 space-y-4">
+              {extraHours.map((x) => {
+                const regular = x.date ? weekdayWindows(settings.rules, weekdayOf(x.date)) : [];
+                const times = !!x.start && !!x.end && timeToMinutes(x.start) < timeToMinutes(x.end);
+                const valid = extraValid(x, today);
+                const inVacation = !!x.date && isVacationDate(x.date, vacations);
+                const lastBookable = addDays(today, windowDays - 1);
+                const insideRegular =
+                  times &&
+                  regular.some(
+                    (w) =>
+                      timeToMinutes(w.start) <= timeToMinutes(x.start) && timeToMinutes(x.end) <= timeToMinutes(w.end),
+                  );
+                return (
+                  <div key={x.id} className={cn("rounded-xl border p-4", valid ? "border-line" : "border-rose-300")}>
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-end gap-3">
+                        <label className="block">
+                          <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.schedule.dateLabel}</span>
+                          <DateField
+                            value={x.date}
+                            onChange={(v) => updateExtra(x.id, { date: v })}
+                            ariaLabel={t.admin.schedule.dateLabel}
+                            className="w-40"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.schedule.start}</span>
+                          <TimeField
+                            value={x.start}
+                            onChange={(v) => updateExtra(x.id, { start: v })}
+                            ariaLabel={t.admin.schedule.start}
+                            className="w-32"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-sm font-semibold text-ink">{t.admin.schedule.end}</span>
+                          <TimeField
+                            value={x.end}
+                            onChange={(v) => updateExtra(x.id, { end: v })}
+                            ariaLabel={t.admin.schedule.end}
+                            className="w-32"
+                          />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeExtra(x.id)}
+                        aria-label={t.admin.actions.delete}
+                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {/* The day's regular hours, which still apply — so it's
+                        clear what the extra hours add. */}
+                    {x.date && (
+                      <p className="mt-2 text-xs text-muted">
+                        {regular.length
+                          ? t.admin.schedule.regularHours.replace("{hours}", windowsText(regular))
+                          : t.admin.schedule.regularClosed}
+                        {insideRegular && <> {t.admin.schedule.insideRegular}</>}
+                      </p>
+                    )}
+                    {inVacation && (
+                      <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                        {t.admin.schedule.inVacation}
+                      </p>
+                    )}
+                    {x.date > lastBookable && !inVacation && (
+                      <p className="mt-2 text-xs text-muted">
+                        {t.admin.schedule.fromDate.replace("{date}", shortDate(addDays(x.date, -(windowDays - 1))))}
+                      </p>
+                    )}
+
+                    <div className="mt-3">
+                      <LocalizedField
+                        label={t.admin.schedule.noteLabel}
+                        value={x.note ?? EMPTY_NOTE}
+                        onChange={(note) => updateExtra(x.id, { note })}
+                        rows={2}
+                        maxLength={MAX_NOTE_LENGTH}
+                      />
+                      {!noteText(x.note, locale) && (
+                        <p className="mt-1 text-xs text-muted">{t.admin.schedule.extraNoteHint}</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Per-service durations */}
           <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-ink">{t.admin.schedule.durationsTitle}</h2>
@@ -293,6 +482,15 @@ export default function SchedulePage() {
                 ))
               )}
             </div>
+            <ExtraHoursList
+              extraHours={upcomingExtraHours(
+                { extraHours: extraHours.filter((x) => extraValid(x, today)), windowDays },
+                today,
+                vacations,
+              )}
+              tone="dark"
+              className="mt-3 text-sm"
+            />
           </div>
         </aside>
       </div>

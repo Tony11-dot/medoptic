@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
-import type { OpeningRule, Review, SiteContent } from "@/lib/types";
+import type { ExtraHours, OpeningRule, Review, SiteContent } from "@/lib/types";
 import { formatOpeningRows, noteText } from "@/lib/schedule";
 import {
   GOOGLE_PROFILE_URL,
@@ -14,6 +14,7 @@ import {
 import { SectionHeading } from "./SectionHeading";
 import { SectionBg } from "./SectionBg";
 import { PauseButton, useCarouselPause } from "./carousel";
+import { ExtraHoursList } from "./ExtraHoursList";
 
 // How fast the review cards drift sideways.
 const DRIFT_PX_PER_SEC = 32;
@@ -45,6 +46,7 @@ export function Reviews({
   rating,
   footer,
   openingRules,
+  extraHours,
 }: {
   reviews: Review[];
   bg?: string;
@@ -52,6 +54,8 @@ export function Reviews({
   rating?: { rating: number; count: number } | null;
   footer: SiteContent["footer"];
   openingRules?: OpeningRule[];
+  /** The upcoming dates the shop opened for extra hours. */
+  extraHours?: ExtraHours[];
 }) {
   const { t } = useI18n();
   const { paused, pinned, setPinned, reduced, bind, onSurfaceClick } = useCarouselPause();
@@ -230,7 +234,7 @@ export function Reviews({
           </motion.div>
         )}
 
-        <FindUs rating={rating} footer={footer} openingRules={openingRules} />
+        <FindUs rating={rating} footer={footer} openingRules={openingRules} extraHours={extraHours} />
       </div>
     </section>
   );
@@ -269,10 +273,12 @@ function FindUs({
   rating,
   footer,
   openingRules,
+  extraHours,
 }: {
   rating?: { rating: number; count: number } | null;
   footer: SiteContent["footer"];
   openingRules?: OpeningRule[];
+  extraHours?: ExtraHours[];
 }) {
   const { t, pick, locale } = useI18n();
   const hourRows = formatOpeningRows(openingRules ?? [], t.weekdaysShort);
@@ -306,6 +312,7 @@ function FindUs({
                     </div>
                   ))
                 : <p className="whitespace-pre-line">{pick(footer.hours)}</p>}
+              <ExtraHoursList extraHours={extraHours} tone="light" className="pt-2" />
             </dd>
           </div>
           {footer.phone && (

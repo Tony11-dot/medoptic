@@ -49,6 +49,23 @@ export interface BookingSettings {
   rules: OpeningRule[];
   /** How many days ahead customers can book (rolling window). */
   windowDays: number;
+  /** Extra bookable hours on chosen dates, on top of the regular rules. */
+  extraHours?: ExtraHours[];
+}
+
+/**
+ * Extra bookable hours on one calendar date ("YYYY-MM-DD", business tz), on
+ * top of that weekday's regular opening hours — which still apply, so the day
+ * keeps following the opening rules. Keeps an open day open later (Thursday
+ * until 21:00) or opens a day that is normally closed (one Saturday). A
+ * vacation still closes the date. `note` works like an opening rule's note.
+ */
+export interface ExtraHours {
+  id: string;
+  date: string; // "YYYY-MM-DD"
+  start: string; // "HH:MM"
+  end: string; // "HH:MM"
+  note?: Localized;
 }
 
 /**

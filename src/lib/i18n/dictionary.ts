@@ -111,6 +111,7 @@ export interface Dict {
     tooMany: string;
     yourSlot: string;
     dayNote: string;
+    extraHours: string;
     durationLabel: string;
     minutesShort: string;
     closed: string;
@@ -242,6 +243,18 @@ export interface Dict {
       noteLabel: string;
       noteHint: string;
       saved: string;
+      extraTitle: string;
+      extraHint: string;
+      addExtra: string;
+      dateLabel: string;
+      noExtra: string;
+      regularHours: string;
+      regularClosed: string;
+      inVacation: string;
+      fromDate: string;
+      insideRegular: string;
+      invalidExtra: string;
+      extraNoteHint: string;
     };
     vacation: {
       title: string;
@@ -604,6 +617,7 @@ export const dictionaries: Record<Locale, Dict> = {
       tooMany: "כבר יש מספר תורים פעילים על מספר הטלפון הזה. לתיאום נוסף חייגו אלינו.",
       yourSlot: "התור שלכם",
       dayNote: "הערה ליום זה",
+      extraHours: "שעות פתיחה נוספות",
       durationLabel: "משך התור",
       minutesShort: "דק׳",
       closed: "סגור",
@@ -731,6 +745,18 @@ export const dictionaries: Record<Locale, Dict> = {
         noteLabel: "הערה ללקוחות (לא חובה)",
         noteHint: "מוצגת ליד הימים האלה בכל מקום שבו מופיעות שעות הפתיחה, וגם ביומן קביעת התור. מספיק לכתוב בעברית — ההערה תוצג בכל השפות עד שתתרגמו. למשל: ״הפסקת צהריים 13:00–14:00״.",
         saved: "היומן נשמר",
+        extraTitle: "שעות נוספות בתאריך מסוים",
+        extraHint: "פותחים תורים ביום מסוים גם מעבר לשעות הפתיחה, למשל בערב חג או בשבת אחת. היום ממשיך לפי שעות הפתיחה הרגילות, והשעות כאן מתווספות להן.",
+        addExtra: "הוספת תאריך",
+        dateLabel: "תאריך",
+        noExtra: "אין שעות נוספות. כל הימים לפי שעות הפתיחה.",
+        regularHours: "שעות רגילות ביום זה: {hours}",
+        regularClosed: "ביום זה בדרך כלל סגור, אז אלה יהיו השעות היחידות בו.",
+        inVacation: "התאריך בתוך חופשה, ולכן היום יישאר סגור עד שתסירו את החופשה.",
+        fromDate: "לקוחות יראו את התאריך הזה החל מ־{date}, כשייכנס לחלון קביעת התורים.",
+        insideRegular: "השעות האלה כבר בתוך שעות הפתיחה הרגילות.",
+        invalidExtra: "בכל תאריך נוסף צריך לבחור תאריך מהיום והלאה, ושעת התחלה מוקדמת משעת הסיום.",
+        extraNoteHint: "מוצגת בתאריך הזה ביומן קביעת התור ומתחת לשעות הפתיחה.",
       },
       vacation: {
         title: "חופשה וסגירות",
@@ -1077,6 +1103,7 @@ export const dictionaries: Record<Locale, Dict> = {
       tooMany: "This phone number already has several active bookings. Please call us to arrange more.",
       yourSlot: "Your appointment",
       dayNote: "Note for this day",
+      extraHours: "Extra opening hours",
       durationLabel: "Duration",
       minutesShort: "min",
       closed: "Closed",
@@ -1204,6 +1231,18 @@ export const dictionaries: Record<Locale, Dict> = {
         noteLabel: "Note for customers (optional)",
         noteHint: "Shown next to these days everywhere the opening hours appear, and in the booking calendar. Writing it in Hebrew is enough — it shows in every language until you translate it. E.g. “Lunch break 13:00–14:00”.",
         saved: "Schedule saved",
+        extraTitle: "Extra hours on a specific date",
+        extraHint: "Open bookings on a chosen day beyond the opening hours, like the eve of a holiday or one Saturday. The day still follows its regular opening hours; these hours are added on top.",
+        addExtra: "Add date",
+        dateLabel: "Date",
+        noExtra: "No extra hours. Every day follows the opening hours.",
+        regularHours: "Regular hours that day: {hours}",
+        regularClosed: "Normally closed that day, so these will be its only hours.",
+        inVacation: "This date is inside a vacation, so it stays closed until you remove the vacation.",
+        fromDate: "Customers will see this date from {date}, when it enters the booking window.",
+        insideRegular: "These hours are already inside the regular opening hours.",
+        invalidExtra: "Each extra date needs a date from today on and a start time before the end time.",
+        extraNoteHint: "Shown on that date in the booking calendar and under the opening hours.",
       },
       vacation: {
         title: "Vacation & closures",
@@ -1550,6 +1589,7 @@ export const dictionaries: Record<Locale, Dict> = {
       tooMany: "На этот номер телефона уже есть несколько активных записей. Позвоните нам, чтобы записаться ещё.",
       yourSlot: "Ваша запись",
       dayNote: "Примечание к этому дню",
+      extraHours: "Дополнительные часы работы",
       durationLabel: "Длительность",
       minutesShort: "мин",
       closed: "Закрыто",
@@ -1677,6 +1717,18 @@ export const dictionaries: Record<Locale, Dict> = {
         noteLabel: "Примечание для клиентов (необязательно)",
         noteHint: "Показывается рядом с этими днями везде, где указаны часы работы, и в календаре записи. Достаточно написать на иврите — примечание будет видно на всех языках, пока вы его не переведёте. Например: «Обеденный перерыв 13:00–14:00».",
         saved: "Расписание сохранено",
+        extraTitle: "Дополнительные часы в определённый день",
+        extraHint: "Откройте запись в выбранный день сверх часов работы, например накануне праздника или в одну из суббот. День по-прежнему следует обычным часам работы, а эти часы добавляются к ним.",
+        addExtra: "Добавить дату",
+        dateLabel: "Дата",
+        noExtra: "Дополнительных часов нет. Все дни идут по часам работы.",
+        regularHours: "Обычные часы в этот день: {hours}",
+        regularClosed: "Обычно в этот день закрыто, поэтому это будут единственные часы.",
+        inVacation: "Дата попадает в отпуск, поэтому день останется закрытым, пока вы не уберёте отпуск.",
+        fromDate: "Клиенты увидят эту дату с {date}, когда она войдёт в окно записи.",
+        insideRegular: "Эти часы уже входят в обычные часы работы.",
+        invalidExtra: "Для каждой дополнительной даты выберите дату не раньше сегодняшней и время начала раньше конца.",
+        extraNoteHint: "Показывается в этот день в календаре записи и под часами работы.",
       },
       vacation: {
         title: "Отпуск и закрытия",

@@ -2,7 +2,7 @@
 // Pure functions only (no storage, no secrets) so both the API routes and the
 // client components can share the same logic. All slot math happens in the
 // business timezone regardless of where the server or the visitor is.
-import type { Appointment, BookingSettings, Locale, Localized, OpeningRule, Service, VacationRange } from "./types";
+import type { Appointment, BookingSettings, ExtraHours, Locale, Localized, OpeningRule, Service, VacationRange } from "./types";
 
 export const BUSINESS_TZ = "Asia/Jerusalem";
 
@@ -172,10 +172,90 @@ export function parseBookingSettings(body: unknown): BookingSettings | null {
     ? Math.min(MAX_WINDOW_DAYS, Math.max(1, Math.round(rawWindow)))
     : DEFAULT_WINDOW_DAYS;
 
-  return { rules, windowDays };
+  const extraHours = b.extraHours === undefined ? [] : parseExtraHours(b.extraHours);
+  if (!extraHours) return null;
+
+  return { rules, windowDays, ...(extraHours.length ? { extraHours } : {}) };
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** "YYYY-MM-DD" that names a real calendar day (no 31 April). */
+export function isCalendarDate(s: string): boolean {
+  if (!DATE_RE.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** Most dated extra-hours entries kept at once. */
+export const MAX_EXTRA_HOURS = 60;
+
+/** Parse + check admin-submitted extra hours, sorted by date then time.
+ * Returns null when any entry is invalid. */
+export function parseExtraHours(raw: unknown): ExtraHours[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_EXTRA_HOURS) return null;
+  const out: ExtraHours[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) return null;
+    const r = item as Record<string, unknown>;
+    const date = String(r.date ?? "");
+    const start = String(r.start ?? "");
+    const end = String(r.end ?? "");
+    if (!isCalendarDate(date)) return null;
+    if (!TIME_RE.test(start) || !TIME_RE.test(end)) return null;
+    if (timeToMinutes(start) >= timeToMinutes(end)) return null;
+    const note = parseRuleNote(r.note);
+    out.push({
+      id: typeof r.id === "string" && r.id ? r.id.slice(0, 40) : `x-${out.length}`,
+      date,
+      start,
+      end,
+      ...(note ? { note } : {}),
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+}
+
+/** The extra hours customers can still use: from `today` to the last day of
+ * the booking window, not on a vacation day, in date order. */
+export function upcomingExtraHours(
+  settings: Pick<BookingSettings, "extraHours" | "windowDays">,
+  today: string,
+  vacations: VacationRange[] = [],
+): ExtraHours[] {
+  const last = addDays(today, Math.max(1, settings.windowDays) - 1);
+  return (settings.extraHours ?? [])
+    .filter((x) => x.date >= today && x.date <= last && !isVacationDate(x.date, vacations))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+}
+
+export interface TimeWindow {
+  start: string; // "HH:MM"
+  end: string; // "HH:MM"
+}
+
+/** Time windows with every overlap or touch joined: 09:00–19:00 and
+ * 19:00–21:00 become 09:00–21:00, so slots run on across the seam. */
+export function mergeWindows(windows: readonly TimeWindow[]): TimeWindow[] {
+  const sorted = windows
+    .map((w) => ({ start: w.start, end: w.end }))
+    .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+  const out: TimeWindow[] = [];
+  for (const w of sorted) {
+    const last = out[out.length - 1];
+    if (last && timeToMinutes(w.start) <= timeToMinutes(last.end)) {
+      if (timeToMinutes(w.end) > timeToMinutes(last.end)) last.end = w.end;
+    } else {
+      out.push(w);
+    }
+  }
+  return out;
+}
+
+/** The regular opening windows of a weekday, joined. */
+export function weekdayWindows(rules: readonly OpeningRule[], weekday: number): TimeWindow[] {
+  return mergeWindows(rules.filter((r) => r.days.includes(weekday)));
+}
 
 /** Parse + sanity-check admin-submitted vacation ranges. Returns null when invalid. */
 export function parseVacations(body: unknown): VacationRange[] | null {
@@ -223,6 +303,13 @@ export interface DayAvailability {
   slots: Slot[];
   /** The notes of the opening rules covering this weekday, when any. */
   notes?: Localized[];
+  /** This date's extra hours (admin-opened, on top of the regular rules),
+   * each with its own note. */
+  extra?: ExtraWindow[];
+}
+
+export interface ExtraWindow extends TimeWindow {
+  note?: Localized;
 }
 
 export interface BusyInterval {
@@ -314,6 +401,10 @@ export function daySlots(
   const weekday = weekdayOf(dateStr);
   if (isVacationDate(dateStr, vacations)) return { date: dateStr, weekday, open: false, slots: [] };
   const rules = settings.rules.filter((r) => r.days.includes(weekday));
+  const extras = (settings.extraHours ?? []).filter((x) => x.date === dateStr);
+  // The day's regular hours plus its extra hours, overlaps joined so the
+  // walk runs straight on from closing time into the extra hours.
+  const windows = mergeWindows([...rules, ...extras]);
   const durationMs = durationMin * 60_000;
   const earliest = now + MIN_LEAD_MINUTES * 60_000;
 
@@ -322,9 +413,9 @@ export function daySlots(
   // Slots still reachable time-wise, ignoring bookings. Distinguishes a
   // fully-booked day ("full") from a day that's simply over ("closed").
   let reachable = 0;
-  for (const rule of rules) {
-    const opens = zonedToUtc(dateStr, rule.start).getTime();
-    const closes = zonedToUtc(dateStr, rule.end).getTime();
+  for (const window of windows) {
+    const opens = zonedToUtc(dateStr, window.start).getTime();
+    const closes = zonedToUtc(dateStr, window.end).getTime();
     for (let s = opens; s + durationMs <= closes; s += durationMs) {
       if (s >= earliest) reachable++;
     }
@@ -349,7 +440,15 @@ export function daySlots(
   }
   slots.sort((a, b) => a.iso.localeCompare(b.iso));
   const notes = rules.flatMap((r) => (r.note ? [r.note] : []));
-  return { date: dateStr, weekday, open: reachable > 0, slots, ...(notes.length ? { notes } : {}) };
+  const extra: ExtraWindow[] = extras.map(({ start, end, note }) => ({ start, end, ...(note ? { note } : {}) }));
+  return {
+    date: dateStr,
+    weekday,
+    open: reachable > 0,
+    slots,
+    ...(notes.length ? { notes } : {}),
+    ...(extra.length ? { extra } : {}),
+  };
 }
 
 /** Availability for the whole booking window, starting today (business tz). */

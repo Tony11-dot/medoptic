@@ -25,6 +25,38 @@ function dayNoteText(day: DayAvailability, locale: Locale): string {
   return Array.from(new Set((day.notes ?? []).map((n) => noteText(n, locale)).filter(Boolean))).join(" · ");
 }
 
+/** A day's extra hours: the times ("19:00–21:00") and their notes. */
+function dayExtraParts(day: DayAvailability, locale: Locale): { times: string; notes: string[] } {
+  const extra = day.extra ?? [];
+  return {
+    times: extra.map((x) => `${x.start}–${x.end}`).join(", "),
+    notes: Array.from(new Set(extra.map((x) => noteText(x.note, locale)).filter(Boolean))),
+  };
+}
+
+/** A day's extra hours in `locale`, one line: "19:00–21:00 · Open late". */
+function dayExtraText(day: DayAvailability, locale: Locale): string {
+  const { times, notes } = dayExtraParts(day, locale);
+  return times ? [times, ...notes].join(" · ") : "";
+}
+
+/** The same line as `dayExtraText`, each note isolated so a note in another
+ * script (Hebrew in English) can't reorder the times beside it. */
+function ExtraLine({ day, locale }: { day: DayAvailability; locale: Locale }) {
+  const { times, notes } = dayExtraParts(day, locale);
+  return (
+    <>
+      {times}
+      {notes.map((n) => (
+        <span key={n}>
+          {" · "}
+          <bdi>{n}</bdi>
+        </span>
+      ))}
+    </>
+  );
+}
+
 // The cinema-style day + hour grid shared by the booking form and the
 // self-service "change date" page. `days === null` means still loading.
 export function SlotPicker({
@@ -44,6 +76,7 @@ export function SlotPicker({
   const { dayNum, monthName, fullDate } = useDateLabels();
   const selectedDayData = days?.find((d) => d.date === selectedDay) ?? null;
   const selectedNote = selectedDayData ? dayNoteText(selectedDayData, locale) : "";
+  const selectedExtra = selectedDayData ? dayExtraText(selectedDayData, locale) : "";
   // The notes on the open days in view, each with the weekdays it is for —
   // the key to the dots in the grid.
   const noteKey = useMemo(() => {
@@ -57,6 +90,8 @@ export function SlotPicker({
     }
     return Array.from(byNote, ([note, weekdays]) => ({ note, weekdays }));
   }, [days, locale]);
+  // The dates in view the shop opened for extra hours — the key to the "+".
+  const extraKey = (days ?? []).filter((d) => d.open && d.extra?.length);
 
   if (days === null) {
     return (
@@ -79,6 +114,7 @@ export function SlotPicker({
           const enabled = d.slots.length > 0;
           const active = selectedDay === d.date;
           const note = enabled ? dayNoteText(d, locale) : "";
+          const extra = enabled ? dayExtraText(d, locale) : "";
           return (
             <button
               key={d.date}
@@ -86,7 +122,7 @@ export function SlotPicker({
               disabled={!enabled}
               onClick={() => onDay(d.date)}
               aria-pressed={active ? "true" : "false"}
-              title={note || undefined}
+              title={[extra && `${t.booking.extraHours}: ${extra}`, note].filter(Boolean).join("\n") || undefined}
               className={cn(
                 "relative flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 transition",
                 active
@@ -110,14 +146,41 @@ export function SlotPicker({
                   <span className="sr-only">{`${t.booking.dayNote}: ${note}`}</span>
                 </>
               )}
+              {extra && (
+                <>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute start-1 top-0.5 text-sm font-extrabold leading-none",
+                      active ? "text-white" : "text-brand",
+                    )}
+                  >
+                    +
+                  </span>
+                  <span className="sr-only">{`${t.booking.extraHours}: ${extra}`}</span>
+                </>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* The key to the dots: each note and the weekdays it is for. */}
-      {noteKey.length > 0 && (
+      {/* The key to the marks: the extra-hours dates ("+"), then each weekly
+          note (dot) and the weekdays it is for. */}
+      {(extraKey.length > 0 || noteKey.length > 0) && (
         <ul className="mt-3 space-y-1 text-sm text-ink/80">
+          {extraKey.map((d) => (
+            <li key={d.date} className="flex items-start gap-2">
+              <span aria-hidden className="w-1.5 shrink-0 text-center text-sm font-extrabold leading-5 text-brand">+</span>
+              <span>
+                <span className="font-semibold text-ink">
+                  {t.weekdaysShort[d.weekday]} {dayNum(d.date)} {monthName(d.date)}
+                </span>
+                {" — "}
+                {t.booking.extraHours} <ExtraLine day={d} locale={locale} />
+              </span>
+            </li>
+          ))}
           {noteKey.map(({ note, weekdays }) => (
             <li key={note} className="flex items-start gap-2">
               <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
@@ -134,8 +197,18 @@ export function SlotPicker({
       {/* Hour picker — taken slots simply aren't offered (cinema-style) */}
       {selectedDayData && (
         <>
+          {selectedExtra && (
+            <p className="mt-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-dark">
+              <span className="font-bold">{t.booking.extraHours}:</span> <ExtraLine day={selectedDayData} locale={locale} />
+            </p>
+          )}
           {selectedNote && (
-            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p
+              className={cn(
+                "rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900",
+                selectedExtra ? "mt-2" : "mt-5",
+              )}
+            >
               <span className="font-bold">{t.booking.dayNote}:</span> {selectedNote}
             </p>
           )}

@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
-import type { OpeningRule, SiteContent } from "@/lib/types";
+import type { ExtraHours, OpeningRule, SiteContent } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
 import { styleToCss } from "@/lib/textStyle";
 import { formatOpeningRows, noteText } from "@/lib/schedule";
 import { wazeUrl } from "@/lib/location";
 import { SocialIcon, socialHref } from "./SocialIcon";
+import { ExtraHoursList } from "./ExtraHoursList";
 
 export function Footer({
   footer,
   styles,
   openingRules,
+  extraHours,
 }: {
   footer: SiteContent["footer"];
   styles?: SiteContent["styles"];
@@ -20,6 +22,8 @@ export function Footer({
    * the manually-typed footer hours, so the footer always matches the booking
    * system automatically. */
   openingRules?: OpeningRule[];
+  /** The upcoming dates the shop opened for extra hours. */
+  extraHours?: ExtraHours[];
 }) {
   const { t, pick, locale } = useI18n();
   const hourRows = formatOpeningRows(openingRules ?? [], t.weekdaysShort);
@@ -89,6 +93,7 @@ export function Footer({
             ) : (
               <p className="mt-2 whitespace-pre-line text-sm text-white/90" style={styleToCss(styles?.["footer.hours"])}>{pick(footer.hours)}</p>
             )}
+            <ExtraHoursList extraHours={extraHours} tone="dark" className="mt-3 text-sm text-white/90" />
           </div>
 
           {/* follow */}
