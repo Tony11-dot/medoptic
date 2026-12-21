@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import type { OpeningRule, SiteContent } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
 import { styleToCss } from "@/lib/textStyle";
-import { formatOpeningLines } from "@/lib/schedule";
+import { formatOpeningRows, noteText } from "@/lib/schedule";
 import { wazeUrl } from "@/lib/location";
 import { SocialIcon, socialHref } from "./SocialIcon";
 
@@ -21,8 +21,8 @@ export function Footer({
    * system automatically. */
   openingRules?: OpeningRule[];
 }) {
-  const { t, pick } = useI18n();
-  const hourLines = formatOpeningLines(openingRules ?? [], t.weekdaysShort);
+  const { t, pick, locale } = useI18n();
+  const hourRows = formatOpeningRows(openingRules ?? [], t.weekdaysShort);
   const hasContact = !!(footer.phone || footer.email);
 
   return (
@@ -75,10 +75,15 @@ export function Footer({
 
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-white/60">{t.footer.hours}</h3>
-            {hourLines.length > 0 ? (
-              <div className="mt-2 space-y-1 text-sm text-white/90" style={styleToCss(styles?.["footer.hours"])}>
-                {hourLines.map((line, i) => (
-                  <p key={i}>{line}</p>
+            {hourRows.length > 0 ? (
+              <div className="mt-2 space-y-1.5 text-sm text-white/90" style={styleToCss(styles?.["footer.hours"])}>
+                {hourRows.map((row, i) => (
+                  <div key={i}>
+                    <p>{row.text}</p>
+                    {noteText(row.note, locale) && (
+                      <p className="max-w-56 text-xs text-white/70 md:max-w-64">{noteText(row.note, locale)}</p>
+                    )}
+                  </div>
                 ))}
               </div>
             ) : (

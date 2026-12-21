@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
-import type { DayAvailability, Slot } from "@/lib/schedule";
+import { formatDays, noteText, type DayAvailability, type Slot } from "@/lib/schedule";
+import type { Locale } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 // Localized labels for a "YYYY-MM-DD" business-tz calendar date.
@@ -17,6 +18,11 @@ export function useDateLabels() {
   const fullDate = (date: string, weekday: number) =>
     `${t.weekdaysLong[weekday]}, ${dayNum(date)} ${monthName(date)}`;
   return { dayNum, monthName, fullDate };
+}
+
+/** A day's notes in `locale`, one line. */
+function dayNoteText(day: DayAvailability, locale: Locale): string {
+  return Array.from(new Set((day.notes ?? []).map((n) => noteText(n, locale)).filter(Boolean))).join(" · ");
 }
 
 // The cinema-style day + hour grid shared by the booking form and the
@@ -34,9 +40,23 @@ export function SlotPicker({
   onDay: (date: string) => void;
   onSlot: (slot: Slot) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { dayNum, monthName, fullDate } = useDateLabels();
   const selectedDayData = days?.find((d) => d.date === selectedDay) ?? null;
+  const selectedNote = selectedDayData ? dayNoteText(selectedDayData, locale) : "";
+  // The notes on the open days in view, each with the weekdays it is for —
+  // the key to the dots in the grid.
+  const noteKey = useMemo(() => {
+    const byNote = new Map<string, number[]>();
+    for (const d of days ?? []) {
+      const note = d.open ? dayNoteText(d, locale) : "";
+      if (!note) continue;
+      const weekdays = byNote.get(note) ?? [];
+      if (!weekdays.includes(d.weekday)) weekdays.push(d.weekday);
+      byNote.set(note, weekdays);
+    }
+    return Array.from(byNote, ([note, weekdays]) => ({ note, weekdays }));
+  }, [days, locale]);
 
   if (days === null) {
     return (
@@ -58,6 +78,7 @@ export function SlotPicker({
         {days.map((d) => {
           const enabled = d.slots.length > 0;
           const active = selectedDay === d.date;
+          const note = enabled ? dayNoteText(d, locale) : "";
           return (
             <button
               key={d.date}
@@ -65,8 +86,9 @@ export function SlotPicker({
               disabled={!enabled}
               onClick={() => onDay(d.date)}
               aria-pressed={active ? "true" : "false"}
+              title={note || undefined}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 transition",
+                "relative flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 transition",
                 active
                   ? "border-brand bg-brand text-white shadow-md"
                   : enabled
@@ -79,14 +101,44 @@ export function SlotPicker({
               <span className="text-[10px] font-medium">
                 {enabled ? monthName(d.date) : d.open ? t.booking.full : t.booking.closed}
               </span>
+              {note && (
+                <>
+                  <span
+                    aria-hidden
+                    className={cn("absolute top-1.5 size-1.5 rounded-full end-1.5", active ? "bg-white" : "bg-amber-500")}
+                  />
+                  <span className="sr-only">{`${t.booking.dayNote}: ${note}`}</span>
+                </>
+              )}
             </button>
           );
         })}
       </div>
 
+      {/* The key to the dots: each note and the weekdays it is for. */}
+      {noteKey.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm text-ink/80">
+          {noteKey.map(({ note, weekdays }) => (
+            <li key={note} className="flex items-start gap-2">
+              <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
+              <span>
+                <span className="font-semibold text-ink">{formatDays(weekdays, t.weekdaysShort)}</span>
+                {" — "}
+                {note}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Hour picker — taken slots simply aren't offered (cinema-style) */}
       {selectedDayData && (
         <>
+          {selectedNote && (
+            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span className="font-bold">{t.booking.dayNote}:</span> {selectedNote}
+            </p>
+          )}
           <p className="mt-6 text-base font-bold text-ink">{t.booking.chooseHour}</p>
           {selectedDayData.slots.length === 0 ? (
             <p className="mt-2 text-muted">{t.booking.noSlotsDay}</p>

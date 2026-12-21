@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import type { OpeningRule, Review, SiteContent } from "@/lib/types";
-import { formatOpeningLines } from "@/lib/schedule";
+import { formatOpeningRows, noteText } from "@/lib/schedule";
 import {
   GOOGLE_PROFILE_URL,
   googleMapsDirectionsUrl,
@@ -275,7 +275,7 @@ function FindUs({
   openingRules?: OpeningRule[];
 }) {
   const { t, pick, locale } = useI18n();
-  const hourLines = formatOpeningLines(openingRules ?? [], t.weekdaysShort);
+  const hourRows = formatOpeningRows(openingRules ?? [], t.weekdaysShort);
   const showRating = !!rating && rating.rating > 0;
 
   const btn =
@@ -295,9 +295,16 @@ function FindUs({
           )}
           <div>
             <dt className="text-sm font-bold text-muted">{t.location.hours}</dt>
-            <dd className="mt-0.5 space-y-0.5">
-              {hourLines.length > 0
-                ? hourLines.map((line, i) => <p key={i}>{line}</p>)
+            <dd className="mt-0.5 space-y-1">
+              {hourRows.length > 0
+                ? hourRows.map((row, i) => (
+                    <div key={i}>
+                      <p>{row.text}</p>
+                      {noteText(row.note, locale) && (
+                        <p className="text-sm text-muted">{noteText(row.note, locale)}</p>
+                      )}
+                    </div>
+                  ))
                 : <p className="whitespace-pre-line">{pick(footer.hours)}</p>}
             </dd>
           </div>

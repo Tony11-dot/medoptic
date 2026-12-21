@@ -8,12 +8,15 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import {
   DEFAULT_DURATION_MINUTES,
   DEFAULT_WINDOW_DAYS,
+  MAX_NOTE_LENGTH,
   MAX_WINDOW_DAYS,
-  formatOpeningLines,
+  formatOpeningRows,
+  noteText,
   parseDurationInput,
   timeToMinutes,
 } from "@/lib/schedule";
-import { localizedOr, type BookingSettings, type OpeningRule, type Service } from "@/lib/types";
+import { localizedOr, type BookingSettings, type Localized, type OpeningRule, type Service } from "@/lib/types";
+import { LocalizedField } from "@/components/admin/LocalizedField";
 import { inputCls } from "@/components/admin/adminUi";
 import { TimeField } from "@/components/ui/DatePicker";
 import { cn } from "@/lib/cn";
@@ -22,6 +25,7 @@ import { cn } from "@/lib/cn";
 const WEEK = [0, 1, 2, 3, 4, 5, 6] as const;
 
 const EMPTY_SETTINGS: BookingSettings = { rules: [], windowDays: DEFAULT_WINDOW_DAYS };
+const EMPTY_NOTE: Localized = { he: "", en: "", ru: "" };
 
 // Number inputs briefly hold "" (=> 0) while the admin retypes — never let
 // that reach storage. Invalid values fall back instead of clamping to nonsense.
@@ -32,7 +36,7 @@ const normalizeDuration = (v: number | undefined) =>
 
 export default function SchedulePage() {
   const toast = useToast();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [settings, setSettings] = useState<BookingSettings | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   // Durations as loaded, so saving only PATCHes services that actually changed.
@@ -120,7 +124,7 @@ export default function SchedulePage() {
     );
   }
 
-  const previewLines = formatOpeningLines(settings.rules, t.weekdaysShort);
+  const previewRows = formatOpeningRows(settings.rules, t.weekdaysShort);
 
   return (
     <AdminShell>
@@ -206,6 +210,20 @@ export default function SchedulePage() {
                       />
                     </label>
                   </div>
+                  {/* What customers should know about these days — shown beside
+                      them wherever the hours appear and in the booking grid. */}
+                  <div className="mt-3">
+                    <LocalizedField
+                      label={t.admin.schedule.noteLabel}
+                      value={rule.note ?? EMPTY_NOTE}
+                      onChange={(note) => updateRule(rule.id, { note })}
+                      rows={2}
+                      maxLength={MAX_NOTE_LENGTH}
+                    />
+                    {!noteText(rule.note, locale) && (
+                      <p className="mt-1 text-xs text-muted">{t.admin.schedule.noteHint}</p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -262,10 +280,17 @@ export default function SchedulePage() {
           <div className="mt-4 rounded-xl brand-gradient p-5 text-white">
             <p className="text-xs font-bold uppercase tracking-wider text-white/60">{t.footer.hours}</p>
             <div className="mt-2 space-y-1 text-sm">
-              {previewLines.length === 0 ? (
+              {previewRows.length === 0 ? (
                 <p className="text-white/60">—</p>
               ) : (
-                previewLines.map((line, i) => <p key={i}>{line}</p>)
+                previewRows.map((row, i) => (
+                  <div key={i}>
+                    <p>{row.text}</p>
+                    {noteText(row.note, locale) && (
+                      <p className="text-xs text-white/75">{noteText(row.note, locale)}</p>
+                    )}
+                  </div>
+                ))
               )}
             </div>
           </div>

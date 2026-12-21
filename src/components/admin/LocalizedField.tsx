@@ -16,12 +16,14 @@ export function LocalizedField({
   onChange,
   textarea = false,
   rows = 3,
+  maxLength,
 }: {
   label: string;
   value: Localized;
   onChange: (v: Localized) => void;
   textarea?: boolean;
   rows?: number;
+  maxLength?: number;
 }) {
   const [lang, setLang] = useState<Locale>("he");
   const common =
@@ -61,6 +63,7 @@ export function LocalizedField({
         rows={textarea ? rows : 2}
         dir={lang === "he" ? "rtl" : "ltr"}
         value={value[lang]}
+        maxLength={maxLength}
         onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
         className={`${common} resize-y py-2.5`}
       />

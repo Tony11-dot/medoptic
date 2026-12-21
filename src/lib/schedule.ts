@@ -2,7 +2,7 @@
 // Pure functions only (no storage, no secrets) so both the API routes and the
 // client components can share the same logic. All slot math happens in the
 // business timezone regardless of where the server or the visitor is.
-import type { Appointment, BookingSettings, OpeningRule, Service, VacationRange } from "./types";
+import type { Appointment, BookingSettings, Locale, Localized, OpeningRule, Service, VacationRange } from "./types";
 
 export const BUSINESS_TZ = "Asia/Jerusalem";
 
@@ -107,6 +107,36 @@ export const timeToMinutes = (t: string): number => {
   return h * 60 + m;
 };
 
+/** Longest opening-hours note, per language. */
+export const MAX_NOTE_LENGTH = 140;
+
+/**
+ * An opening rule's note, cleaned: each language trimmed, whitespace runs
+ * (new lines included) folded to one space, control characters dropped, and
+ * cut to `MAX_NOTE_LENGTH`. Undefined when every language is empty — no note.
+ */
+export function parseRuleNote(raw: unknown): Localized | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const r = raw as Record<string, unknown>;
+  const clean = (v: unknown) =>
+    typeof v === "string"
+      ? v
+          .replace(/[\u0000-\u001f\u007f]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, MAX_NOTE_LENGTH)
+      : "";
+  const note: Localized = { he: clean(r.he), en: clean(r.en), ru: clean(r.ru) };
+  return note.he || note.en || note.ru ? note : undefined;
+}
+
+/** A note in `locale`, or — when that language was left empty — the first
+ * language that has one (Hebrew first). Empty when there is no note. */
+export function noteText(note: Localized | undefined, locale: Locale): string {
+  if (!note) return "";
+  return note[locale] || note.he || note.en || note.ru || "";
+}
+
 /** Parse + sanity-check admin-submitted settings. Returns null when invalid. */
 export function parseBookingSettings(body: unknown): BookingSettings | null {
   if (typeof body !== "object" || body === null) return null;
@@ -127,7 +157,14 @@ export function parseBookingSettings(body: unknown): BookingSettings | null {
     if (days.length === 0) return null;
     if (!TIME_RE.test(start) || !TIME_RE.test(end)) return null;
     if (timeToMinutes(start) >= timeToMinutes(end)) return null;
-    rules.push({ id: typeof r.id === "string" && r.id ? r.id.slice(0, 40) : `r-${rules.length}`, days, start, end });
+    const note = parseRuleNote(r.note);
+    rules.push({
+      id: typeof r.id === "string" && r.id ? r.id.slice(0, 40) : `r-${rules.length}`,
+      days,
+      start,
+      end,
+      ...(note ? { note } : {}),
+    });
   }
 
   const rawWindow = Number(b.windowDays);
@@ -184,6 +221,8 @@ export interface DayAvailability {
   /** True when the shop is open that day (even if every slot is taken). */
   open: boolean;
   slots: Slot[];
+  /** The notes of the opening rules covering this weekday, when any. */
+  notes?: Localized[];
 }
 
 export interface BusyInterval {
@@ -309,7 +348,8 @@ export function daySlots(
     }
   }
   slots.sort((a, b) => a.iso.localeCompare(b.iso));
-  return { date: dateStr, weekday, open: reachable > 0, slots };
+  const notes = rules.flatMap((r) => (r.note ? [r.note] : []));
+  return { date: dateStr, weekday, open: reachable > 0, slots, ...(notes.length ? { notes } : {}) };
 }
 
 /** Availability for the whole booking window, starting today (business tz). */
@@ -364,27 +404,45 @@ export function isOfferedSlot(
  * ["Sun–Thu 09:00–19:00", "Fri 09:00–13:00"]. `dayNames` is the 7 localized
  * short day names, Sunday first.
  */
-export function formatOpeningLines(rules: OpeningRule[], dayNames: readonly string[]): string[] {
+export interface OpeningRow {
+  /** "Sun–Thu 09:00–19:00" */
+  text: string;
+  note?: Localized;
+}
+
+/** The opening hours as display rows: each rule's days (consecutive weekdays
+ * compressed into ranges) and time window, with its note. */
+export function formatOpeningRows(rules: OpeningRule[], dayNames: readonly string[]): OpeningRow[] {
   return rules
     .filter((r) => r.days.length > 0)
     .map((r) => {
-      const days = Array.from(new Set(r.days)).sort((a, b) => a - b);
-      // Compress consecutive weekdays into ranges: [0,1,2,3,4] -> "Sun–Thu".
-      const groups: string[] = [];
-      let runStart = days[0];
-      let prev = days[0];
-      const flush = () => {
-        groups.push(runStart === prev ? dayNames[runStart] : `${dayNames[runStart]}–${dayNames[prev]}`);
-      };
-      for (const d of days.slice(1)) {
-        if (d === prev + 1) {
-          prev = d;
-          continue;
-        }
-        flush();
-        runStart = prev = d;
-      }
-      flush();
-      return `${groups.join(", ")} ${r.start}–${r.end}`;
+      return { text: `${formatDays(r.days, dayNames)} ${r.start}–${r.end}`, ...(r.note ? { note: r.note } : {}) };
     });
+}
+
+/** Weekdays as the shop writes them, consecutive ones compressed into
+ * ranges: [0,1,2,3,4,6] -> "Sun–Thu, Sat". */
+export function formatDays(weekdays: readonly number[], dayNames: readonly string[]): string {
+  const days = Array.from(new Set(weekdays)).sort((a, b) => a - b);
+  if (days.length === 0) return "";
+  const groups: string[] = [];
+  let runStart = days[0];
+  let prev = days[0];
+  const flush = () => {
+    groups.push(runStart === prev ? dayNames[runStart] : `${dayNames[runStart]}–${dayNames[prev]}`);
+  };
+  for (const d of days.slice(1)) {
+    if (d === prev + 1) {
+      prev = d;
+      continue;
+    }
+    flush();
+    runStart = prev = d;
+  }
+  flush();
+  return groups.join(", ");
+}
+
+export function formatOpeningLines(rules: OpeningRule[], dayNames: readonly string[]): string[] {
+  return formatOpeningRows(rules, dayNames).map((row) => row.text);
 }

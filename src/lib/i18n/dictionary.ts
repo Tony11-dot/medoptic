@@ -110,6 +110,7 @@ export interface Dict {
     slotTaken: string;
     tooMany: string;
     yourSlot: string;
+    dayNote: string;
     durationLabel: string;
     minutesShort: string;
     closed: string;
@@ -238,6 +239,8 @@ export interface Dict {
       footerNote: string;
       noRules: string;
       invalidRule: string;
+      noteLabel: string;
+      noteHint: string;
       saved: string;
     };
     vacation: {
@@ -600,6 +603,7 @@ export const dictionaries: Record<Locale, Dict> = {
       slotTaken: "השעה הזו נתפסה הרגע — בחרו שעה אחרת.",
       tooMany: "כבר יש מספר תורים פעילים על מספר הטלפון הזה. לתיאום נוסף חייגו אלינו.",
       yourSlot: "התור שלכם",
+      dayNote: "הערה ליום זה",
       durationLabel: "משך התור",
       minutesShort: "דק׳",
       closed: "סגור",
@@ -724,6 +728,8 @@ export const dictionaries: Record<Locale, Dict> = {
         footerNote: "שעות הפתיחה מתעדכנות אוטומטית בתחתית האתר (הפוטר).",
         noRules: "אין שעות פתיחה מוגדרות — הוסיפו שורה כדי שלקוחות יוכלו לקבוע תור.",
         invalidRule: "בכל שורה יש לבחור לפחות יום אחד ושעת התחלה מוקדמת משעת הסיום.",
+        noteLabel: "הערה ללקוחות (לא חובה)",
+        noteHint: "מוצגת ליד הימים האלה בכל מקום שבו מופיעות שעות הפתיחה, וגם ביומן קביעת התור. מספיק לכתוב בעברית — ההערה תוצג בכל השפות עד שתתרגמו. למשל: ״הפסקת צהריים 13:00–14:00״.",
         saved: "היומן נשמר",
       },
       vacation: {
@@ -1070,6 +1076,7 @@ export const dictionaries: Record<Locale, Dict> = {
       slotTaken: "That time was just taken — please pick another.",
       tooMany: "This phone number already has several active bookings. Please call us to arrange more.",
       yourSlot: "Your appointment",
+      dayNote: "Note for this day",
       durationLabel: "Duration",
       minutesShort: "min",
       closed: "Closed",
@@ -1194,6 +1201,8 @@ export const dictionaries: Record<Locale, Dict> = {
         footerNote: "Opening hours update automatically in the site footer.",
         noRules: "No opening hours defined — add a row so customers can book.",
         invalidRule: "Each row needs at least one day and a start time before the end time.",
+        noteLabel: "Note for customers (optional)",
+        noteHint: "Shown next to these days everywhere the opening hours appear, and in the booking calendar. Writing it in Hebrew is enough — it shows in every language until you translate it. E.g. “Lunch break 13:00–14:00”.",
         saved: "Schedule saved",
       },
       vacation: {
@@ -1540,6 +1549,7 @@ export const dictionaries: Record<Locale, Dict> = {
       slotTaken: "Это время только что заняли — выберите другое.",
       tooMany: "На этот номер телефона уже есть несколько активных записей. Позвоните нам, чтобы записаться ещё.",
       yourSlot: "Ваша запись",
+      dayNote: "Примечание к этому дню",
       durationLabel: "Длительность",
       minutesShort: "мин",
       closed: "Закрыто",
@@ -1664,6 +1674,8 @@ export const dictionaries: Record<Locale, Dict> = {
         footerNote: "Часы работы автоматически обновляются в подвале сайта.",
         noRules: "Часы работы не заданы — добавьте строку, чтобы клиенты могли записаться.",
         invalidRule: "В каждой строке выберите хотя бы один день; время начала должно быть раньше конца.",
+        noteLabel: "Примечание для клиентов (необязательно)",
+        noteHint: "Показывается рядом с этими днями везде, где указаны часы работы, и в календаре записи. Достаточно написать на иврите — примечание будет видно на всех языках, пока вы его не переведёте. Например: «Обеденный перерыв 13:00–14:00».",
         saved: "Расписание сохранено",
       },
       vacation: {

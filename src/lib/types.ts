@@ -35,6 +35,10 @@ export interface OpeningRule {
   days: number[];
   start: string; // "HH:MM"
   end: string; // "HH:MM"
+  /** Optional note for customers about these days ("Break 13:00–14:00"),
+   * shown next to the hours everywhere they appear and in the booking day
+   * grid. Any language left empty falls back to one that isn't (`noteText`). */
+  note?: Localized;
 }
 
 /**
