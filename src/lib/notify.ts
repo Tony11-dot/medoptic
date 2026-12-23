@@ -6,6 +6,7 @@ import { emailMessage, mailTransport } from "./mail";
 import { BUSINESS_TZ } from "./schedule";
 import { maySendSms } from "./smsCeiling";
 import { maySendCustomerEmail } from "./emailCeiling";
+import { isValidEmail } from "./validation";
 import type { Appointment, ReminderChannel } from "./types";
 
 // Business sender identity — the account that messages reach customers from.
@@ -224,6 +225,11 @@ async function dispatch(
       recipients.push(appt.phone);
       await sendSms(appt.phone, message);
     } else if (appt.email) {
+      // Bookings stored before the stricter check may hold an address that is not one plain address.
+      if (!isValidEmail(appt.email)) {
+        console.error("[notify:email] the customer address is not a plain email address; message not sent");
+        continue;
+      }
       if (!(await maySendCustomerEmail())) {
         console.error("[notify:email] daily customer email ceiling reached; message not sent");
         continue;
