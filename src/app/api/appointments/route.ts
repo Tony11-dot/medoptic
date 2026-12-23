@@ -4,9 +4,10 @@ import { phoneKey, validateAppointment } from "@/lib/validation";
 import { adminRoute, readJson } from "@/lib/api";
 import { isUpcoming, logAppointmentEvent, stampNotified } from "@/lib/appointments";
 import { notifyCustomer, notifyAdminNewBooking, resolveServiceLabel } from "@/lib/notify";
-import { durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
+import { dateStrInTz, durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
-import { BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
+import { BOOKING_FORM_FIELD, BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
+import { checkFormToken } from "@/lib/formToken";
 import type { Appointment } from "@/lib/types";
 
 // Abuse guards on the public booking endpoint (it reserves slots and triggers
@@ -21,10 +22,18 @@ const MAX_BOOKINGS_PER_PHONE_DAY = 5;
 const DEFAULT_BOOKINGS_DAILY_LIMIT = 100;
 const DECLINED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-// GET — every appointment, newest first (admin only).
-export const GET = adminRoute(async () => {
+// GET — every appointment, newest first (admin only). With ?summary=1 only what the admin
+// overview shows: the number of appointments, how many were made this month (business time),
+// and the 5 newest with just their name, phone and status.
+export const GET = adminRoute(async (request) => {
   const list = await getAppointments();
   list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (new URL(request.url).searchParams.get("summary") === "1") {
+    const month = dateStrInTz(new Date()).slice(0, 7);
+    const thisMonth = list.filter((a) => dateStrInTz(new Date(a.createdAt)).slice(0, 7) === month).length;
+    const recent = list.slice(0, 5).map(({ id, firstName, lastName, phone, status }) => ({ id, firstName, lastName, phone, status }));
+    return Response.json({ total: list.length, thisMonth, recent });
+  }
   return Response.json({ appointments: list });
 });
 
@@ -50,6 +59,17 @@ export async function POST(request: Request) {
   if (typeof trap === "string" && trap.trim()) {
     return Response.json({ appointment: { id: randomUUID() } }, { status: 201 });
   }
+
+  // Minimum fill time, judged from a signed timestamp the page was rendered with: a request
+  // that comes back faster than a person could fill the form looks accepted and stores nothing;
+  // one without a valid token (a script posting straight to the API, or a page left open for
+  // days) is told to reload the page, which brings a fresh token.
+  const formCheck = checkFormToken((read.body as Record<string, unknown> | null)?.[BOOKING_FORM_FIELD]);
+  if (formCheck === "too_fast") {
+    console.warn("[appointments] booking refused: the form was submitted faster than a person can fill it");
+    return Response.json({ appointment: { id: randomUUID() } }, { status: 201 });
+  }
+  if (formCheck === "invalid") return Response.json({ error: "form_expired" }, { status: 400 });
 
   // Only allow booking a service that currently exists and is enabled.
   const [services, settings, vacations] = await Promise.all([

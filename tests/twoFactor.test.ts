@@ -3,7 +3,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { advance, freshStore } from "./helpers";
 import { addUser } from "../src/lib/adminUsers";
-import { disableTwoFactor, login, LOGIN_FAILS_PER_ACCOUNT } from "../src/lib/auth";
+import { disableTwoFactor, login, LOGIN_FAILS_PER_ACCOUNT_IP } from "../src/lib/auth";
 import { OWNER, OWNER_ID } from "../src/lib/session";
 import { base32Decode, base32Encode, codeFor, matchingStep, stepAt } from "../src/lib/totp";
 import { beginEnrolment, checkSecondStep, confirmEnrolment, isTwoFactorOn, twoFactorStatus, consumeOwnerResetCode } from "../src/lib/twoFactor";
@@ -113,14 +113,13 @@ test("two sign-ins racing with the same code: only one wins", async (t) => {
   assert.deepEqual(results.sort(), [false, true]);
 });
 
-test("guessing codes is limited like guessing passwords", async (t) => {
+test("guessing codes is limited like guessing passwords (per address)", async (t) => {
   t.mock.method(console, "warn", () => {});
   await enrol(OWNER_ID);
-  // Different IPs, so only the per-account limit can stop them.
-  for (let i = 0; i < LOGIN_FAILS_PER_ACCOUNT; i++) {
-    assert.equal((await login(`9.9.${i}.1`, "", PASSWORD, "000000")).ok, false);
+  for (let i = 0; i < LOGIN_FAILS_PER_ACCOUNT_IP; i++) {
+    assert.equal((await login("9.9.9.9", "", PASSWORD, "000000")).ok, false);
   }
-  assert.deepEqual(await login("8.8.8.8", "", PASSWORD, "000000"), { ok: false, reason: "locked" });
+  assert.deepEqual(await login("9.9.9.9", "", PASSWORD, "000000"), { ok: false, reason: "locked" });
 });
 
 test("the second step works for admin users too, and is per account", async (t) => {

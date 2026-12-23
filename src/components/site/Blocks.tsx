@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { safeHref } from "@/lib/safeUrl";
 import type { Block, Localized } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { WIDTH_CLASS, JUSTIFY_CLASS } from "@/lib/blocks";
@@ -66,7 +67,7 @@ function BlockInner({ block: b, pick }: { block: Block; pick: Pick }) {
     return (
       <div style={{ textAlign: css.textAlign }}>
         <a
-          href={b.href || "#book"}
+          href={safeHref(b.href) || "#book"}
           style={{ ...css, textAlign: undefined }}
           className="inline-flex h-13 items-center justify-center rounded-xl bg-brand px-7 text-base font-semibold text-white shadow-[0_10px_28px_rgba(0,102,204,0.28)] transition hover:-translate-y-0.5 hover:bg-brand-dark"
         >
@@ -79,14 +80,14 @@ function BlockInner({ block: b, pick }: { block: Block; pick: Pick }) {
   // image
   const img = b.image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={b.image} alt="" loading="lazy" className="h-auto w-full rounded-2xl shadow-sm" />
+    <img src={b.image} alt="" loading="lazy" decoding="async" className="h-auto w-full rounded-2xl shadow-sm" />
   ) : (
     <div className="aspect-video overflow-hidden rounded-2xl">
       <ImageBlock src="" alt="image" rounded="rounded-2xl" />
     </div>
   );
-  return b.href ? (
-    <a href={b.href} className="block">
+  return safeHref(b.href) ? (
+    <a href={safeHref(b.href)} className="block">
       {img}
     </a>
   ) : (

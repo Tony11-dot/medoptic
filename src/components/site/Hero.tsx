@@ -36,7 +36,7 @@ export function Hero({
       ref={ref}
       className={`relative overflow-hidden pt-32 pb-20 md:pt-40 md:pb-28 ${bg ? "flex min-h-screen flex-col justify-center" : ""}`}
     >
-      <SectionBg url={bg} />
+      <SectionBg url={bg} priority />
       {/* ambient background */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-32 end-[-10%] size-[36rem] rounded-full bg-brand-100/60 blur-3xl" />
@@ -114,7 +114,7 @@ export function Hero({
             style={{ aspectRatio: hero.aspectRatio ?? "4 / 5" }}
             className="relative w-full overflow-hidden rounded-[2rem] shadow-card"
           >
-            <ImageBlock src={hero.image} alt={pick(hero.title)} icon="eye" rounded="rounded-[2rem]" objectPosition={hero.imagePosition} />
+            <ImageBlock src={hero.image} alt={pick(hero.title)} icon="eye" rounded="rounded-[2rem]" objectPosition={hero.imagePosition} priority />
           </motion.div>
 
           {/* floating accent card */}

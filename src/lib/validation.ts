@@ -2,10 +2,12 @@
 
 // Accepts Israeli & international formats: digits, spaces, dashes, leading +.
 const PHONE_RE = /^\+?[\d\s-]{7,18}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Exactly one plain address: no quotes, angle brackets, commas, semicolons, spaces or line breaks
+// (those would make the mail library send to extra people or show a different sender name).
+const EMAIL_RE = /^[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u;
 
 export const isValidPhone = (v: string) => PHONE_RE.test(v.trim());
-export const isValidEmail = (v: string) => EMAIL_RE.test(v.trim());
+export const isValidEmail = (v: string) => v.trim().length <= 254 && EMAIL_RE.test(v.trim());
 
 /** Who a phone number belongs to: its last 9 digits, so "050-123-4567" and
  * "+972501234567" are the same caller. */

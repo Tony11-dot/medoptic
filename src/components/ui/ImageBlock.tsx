@@ -10,6 +10,7 @@ export function ImageBlock({
   rounded = "rounded-2xl",
   icon = "glasses",
   objectPosition,
+  priority = false,
 }: {
   src?: string;
   alt: string;
@@ -18,6 +19,8 @@ export function ImageBlock({
   icon?: "glasses" | "eye" | "user";
   /** CSS object-position controlling which part of the photo stays in frame. */
   objectPosition?: string;
+  /** The main picture above the fold (the hero): fetched first, never lazily. Everything else stays lazy. */
+  priority?: boolean;
 }) {
   if (src) {
     return (
@@ -25,7 +28,9 @@ export function ImageBlock({
       <img
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
+        decoding="async"
         style={objectPosition ? { objectPosition } : undefined}
         className={cn("h-full w-full object-cover", rounded, className)}
       />

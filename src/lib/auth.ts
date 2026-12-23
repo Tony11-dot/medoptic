@@ -16,18 +16,18 @@ import { clearHits, countHit, hitsSoFar } from "./rateLimit";
 import { createSession, destroySessionsOf, OWNER, OWNER_ID, type AdminIdentity } from "./session";
 import { checkSecondStep, isTwoFactorOn, removeTwoFactor, consumeOwnerResetCode } from "./twoFactor";
 
-// Failed sign-ins allowed per IP, per account and across everyone, in one window.
-// The per-account limit stops a guesser who rotates IPs. It is higher than the
-// per-IP one so a single attacker is stopped by their IP first and can't lock
-// the real person out; only a spread-out attack reaches it (and then the
-// account is locked for 15 minutes, for everyone).
-export const LOGIN_FAILS_PER_IP = 10;
-export const LOGIN_FAILS_PER_ACCOUNT = 20;
-export const LOGIN_FAILS_TOTAL = 100;
+// Failed sign-ins allowed in one window: per IP (any account) and per account FROM ONE IP.
+// There is deliberately no counter shared by every address (neither per account nor for
+// everyone): a limit anyone can fill from anywhere lets one script lock the whole clinic out
+// of its own queue. A guesser is stopped by his own address; staff on other addresses (the
+// clinic's network, their phones) keep signing in during an attack. A password guessed
+// from many addresses at once is slowed (10 tries per address per 15 minutes) but not
+// stopped by this code: turn on the second step for the owner (Settings) to cover that.
+export const LOGIN_FAILS_PER_IP = 15;
+export const LOGIN_FAILS_PER_ACCOUNT_IP = 10;
 export const LOGIN_WINDOW_SEC = 15 * 60;
 const ipKey = (ip: string) => `login-fail:ip:${ip}`;
-const accountKey = (accountId: string) => `login-fail:acct:${accountId}`;
-const TOTAL_KEY = "login-fail:all";
+const accountIpKey = (accountId: string, ip: string) => `login-fail:acct-ip:${accountId}:${ip}`;
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -80,20 +80,12 @@ function accountIdFor(email: string): string {
 }
 
 async function lockedOut(ip: string, accountId: string): Promise<boolean> {
-  const [fromIp, fromAccount, total] = await Promise.all([
-    hitsSoFar(ipKey(ip)),
-    hitsSoFar(accountKey(accountId)),
-    hitsSoFar(TOTAL_KEY),
-  ]);
-  return fromIp >= LOGIN_FAILS_PER_IP || fromAccount >= LOGIN_FAILS_PER_ACCOUNT || total >= LOGIN_FAILS_TOTAL;
+  const [fromIp, fromAccountHere] = await Promise.all([hitsSoFar(ipKey(ip)), hitsSoFar(accountIpKey(accountId, ip))]);
+  return fromIp >= LOGIN_FAILS_PER_IP || fromAccountHere >= LOGIN_FAILS_PER_ACCOUNT_IP;
 }
 
 async function recordFailure(ip: string, accountId: string): Promise<void> {
-  await Promise.all([
-    countHit(ipKey(ip), LOGIN_WINDOW_SEC),
-    countHit(accountKey(accountId), LOGIN_WINDOW_SEC),
-    countHit(TOTAL_KEY, LOGIN_WINDOW_SEC),
-  ]);
+  await Promise.all([countHit(ipKey(ip), LOGIN_WINDOW_SEC), countHit(accountIpKey(accountId, ip), LOGIN_WINDOW_SEC)]);
 }
 
 export type LoginResult =
@@ -147,7 +139,7 @@ export async function login(ip: string, rawEmail: string, password: string, code
   }
 
   // Cleared only here, after every step passed, so guessing codes is limited like guessing passwords.
-  await Promise.all([clearHits(ipKey(ip)), clearHits(accountKey(accountId))]);
+  await Promise.all([clearHits(ipKey(ip)), clearHits(accountIpKey(accountId, ip))]);
   console.warn(`[auth] sign-in: ${who.isOwner ? "owner" : `user ${who.id}`} (ip ${ip})`);
   return { ok: true, token: await createSession(who), admin: who };
 }

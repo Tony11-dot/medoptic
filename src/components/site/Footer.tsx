@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeHref } from "@/lib/safeUrl";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import type { ExtraHours, OpeningRule, SiteContent } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
@@ -101,7 +102,7 @@ export function Footer({
             <h3 className="text-xs font-bold uppercase tracking-wider text-white/60">{t.footer.follow}</h3>
             <ul className="flex flex-wrap justify-center gap-2.5">
               {footer.social.map((s) => {
-                const href = socialHref(s.label, s.url);
+                const href = safeHref(socialHref(s.label, s.url));
                 if (!href) return null;
                 return (
                   <li key={s.label}>

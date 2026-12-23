@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { promises as fs } from "fs";
 import path from "path";
-import { getBookingSettings, getContent, getServices, getVacations } from "@/lib/db";
+import { getPublicHome } from "@/lib/publicData";
 import { Navbar } from "@/components/site/Navbar";
 import { ScrollProgress } from "@/components/site/ScrollProgress";
 import { Hero } from "@/components/site/Hero";
@@ -14,36 +14,37 @@ import { Booking } from "@/components/site/Booking";
 import { Footer } from "@/components/site/Footer";
 import { BlocksLive } from "@/components/site/Blocks";
 import { getGoogleRating, getGoogleReviews } from "@/lib/reviews";
+import { issueFormToken } from "@/lib/formToken";
 import { dateStrInTz, upcomingExtraHours } from "@/lib/schedule";
 import type { BlocksPosition, Review } from "@/lib/types";
 
-// Always render fresh so admin edits to content show immediately.
+// Rendered per request (the nonce CSP needs that); the data comes from a shared cache that the
+// admin's saves empty at once (see lib/publicCache.ts), so edits still show immediately.
 export const dynamic = "force-dynamic";
 
 // Returns `/<name>` if that file exists under /public, else undefined. Lets you
 // drop in a default background image without going through the admin uploader.
-async function fileBg(name: string): Promise<string | undefined> {
-  try {
-    await fs.access(path.join(process.cwd(), "public", name));
-    return `/${name}`;
-  } catch {
-    return undefined;
+// public/ never changes while the server runs, so each name is checked once.
+const fileBgChecked = new Map<string, Promise<string | undefined>>();
+function fileBg(name: string): Promise<string | undefined> {
+  let found = fileBgChecked.get(name);
+  if (!found) {
+    found = fs.access(path.join(process.cwd(), "public", name)).then(
+      () => `/${name}`,
+      () => undefined,
+    );
+    fileBgChecked.set(name, found);
   }
+  return found;
 }
 
 export default async function HomePage() {
-  const [content, services, bookingSettings, vacations] = await Promise.all([
-    getContent(),
-    getServices(),
-    getBookingSettings(),
-    getVacations(),
-  ]);
+  const { content, enabledServices, bookingSettings, vacations } = await getPublicHome();
   // Live Google rating when a Place ID + API key are configured, else the
   // admin-entered figures.
   const rating =
     (await getGoogleRating(content.googlePlaceId)) ??
     (content.googleRating ? { rating: content.googleRating, count: content.googleReviewCount ?? 0 } : null);
-  const enabledServices = services.filter((s) => s.enabled).sort((a, b) => a.order - b.order);
   // Extra opening hours customers can still book, shown under the hours.
   const extraHours = upcomingExtraHours(bookingSettings, dateStrInTz(new Date()), vacations);
 
@@ -80,7 +81,7 @@ export default async function HomePage() {
       />
     ),
     essays: <Essays key="essays" essays={content.essays ?? []} bg={bg("essays")} />,
-    book: <Booking key="book" bg={bg("book")} />,
+    book: <Booking key="book" bg={bg("book")} formToken={issueFormToken()} enabledServices={enabledServices} />,
     contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} extraHours={extraHours} />,
   };
   const DEFAULT_ORDER = ["home", "gallery", "team", "services", "reviews", "essays", "book", "contact"];
