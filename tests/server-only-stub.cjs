@@ -4,5 +4,7 @@
 const Module = require("node:module");
 const original = Module._resolveFilename;
 Module._resolveFilename = function (request, ...rest) {
-  return request === "server-only" ? require.resolve("./empty.cjs") : original.call(this, request, ...rest);
+  if (request === "server-only") return require.resolve("./empty.cjs");
+  if (request === "next/headers") return require.resolve("./next-headers-stub.cjs");
+  return original.call(this, request, ...rest);
 };
