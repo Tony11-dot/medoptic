@@ -26,14 +26,15 @@ interface FormValues {
   reminderChannels: ReminderChannel[];
 }
 
-export function Booking({ bg, formToken }: { bg?: string; formToken?: string | null }) {
+export function Booking({ bg, formToken, enabledServices }: { bg?: string; formToken?: string | null; enabledServices?: Service[] }) {
   const { t, pick } = useI18n();
   const toast = useToast();
   const [step, setStep] = useState<"details" | "time">("details");
   const [done, setDone] = useState(false);
   // Hidden from people; a bot that fills every field fills this too (see the API).
   const [trap, setTrap] = useState("");
-  const [services, setServices] = useState<Service[]>([]);
+  // The page already has the enabled services: they arrive as a prop, so no request is needed.
+  const [services, setServices] = useState<Service[]>(enabledServices ?? []);
 
   // The hour grid for the chosen service.
   const [days, setDays] = useState<DayAvailability[] | null>(null);
@@ -79,11 +80,12 @@ export function Booking({ bg, formToken }: { bg?: string; formToken?: string | n
   // Service / queue types are managed in the admin panel — load them live so
   // the booking form always reflects what's currently offered.
   useEffect(() => {
+    if (enabledServices) return; // given by the page (cached on the server, emptied by every admin save)
     fetch("/api/services")
       .then((r) => (r.ok ? r.json() : { services: [] }))
       .then((d) => setServices(d.services ?? []))
       .catch(() => setServices([]));
-  }, []);
+  }, [enabledServices]);
 
   const {
     register,

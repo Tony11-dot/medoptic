@@ -56,7 +56,8 @@ const toPublic = ({ id, name, email, createdAt, createdBy }: AdminUser): PublicA
 
 export async function listUsers(): Promise<PublicAdminUser[]> {
   const store = await kv();
-  const users = await Promise.all((await store.keys(`${PREFIX}*`)).map((k) => store.get<AdminUser>(k)));
+  // One batched read for every admin account, not one request per account.
+  const users = await store.mget<AdminUser>(await store.keys(`${PREFIX}*`));
   return users
     .filter((u): u is AdminUser => u !== null)
     .map(toPublic)

@@ -7,6 +7,8 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import type { Appointment } from "@/lib/types";
 
+type Summary = Pick<Appointment, "id" | "firstName" | "lastName" | "phone" | "status">;
+
 interface Stats {
   thisMonth: number;
   totalAppointments: number;
@@ -15,21 +17,16 @@ interface Stats {
 export default function AdminOverview() {
   const { t } = useI18n();
   const [stats, setStats] = useState<Stats | null>(null);
-  const [recent, setRecent] = useState<Appointment[]>([]);
+  const [recent, setRecent] = useState<Summary[]>([]);
 
+  // Two counts and the 5 newest come from a small summary, not the whole appointment list.
   useEffect(() => {
-    fetch("/api/appointments")
-      .then((r) => (r.ok ? r.json() : { appointments: [] }))
-      .then((a) => {
-        const appts: Appointment[] = a.appointments ?? [];
-        const now = new Date();
-        const thisMonth = appts.filter(
-          (x) =>
-            new Date(x.createdAt).getMonth() === now.getMonth() &&
-            new Date(x.createdAt).getFullYear() === now.getFullYear(),
-        ).length;
-        setStats({ thisMonth, totalAppointments: appts.length });
-        setRecent(appts.slice(0, 5));
+    fetch("/api/appointments?summary=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { total: number; thisMonth: number; recent: Summary[] } | null) => {
+        if (!d) return;
+        setStats({ thisMonth: d.thisMonth, totalAppointments: d.total });
+        setRecent(d.recent ?? []);
       });
   }, []);
 

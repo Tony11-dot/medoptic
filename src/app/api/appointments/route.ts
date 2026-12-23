@@ -4,7 +4,7 @@ import { phoneKey, validateAppointment } from "@/lib/validation";
 import { adminRoute, readJson } from "@/lib/api";
 import { isUpcoming, logAppointmentEvent, stampNotified } from "@/lib/appointments";
 import { notifyCustomer, notifyAdminNewBooking, resolveServiceLabel } from "@/lib/notify";
-import { durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
+import { dateStrInTz, durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
 import { BOOKING_FORM_FIELD, BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
 import { checkFormToken } from "@/lib/formToken";
@@ -22,10 +22,18 @@ const MAX_BOOKINGS_PER_PHONE_DAY = 5;
 const DEFAULT_BOOKINGS_DAILY_LIMIT = 100;
 const DECLINED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-// GET — every appointment, newest first (admin only).
-export const GET = adminRoute(async () => {
+// GET — every appointment, newest first (admin only). With ?summary=1 only what the admin
+// overview shows: the number of appointments, how many were made this month (business time),
+// and the 5 newest with just their name, phone and status.
+export const GET = adminRoute(async (request) => {
   const list = await getAppointments();
   list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (new URL(request.url).searchParams.get("summary") === "1") {
+    const month = dateStrInTz(new Date()).slice(0, 7);
+    const thisMonth = list.filter((a) => dateStrInTz(new Date(a.createdAt)).slice(0, 7) === month).length;
+    const recent = list.slice(0, 5).map(({ id, firstName, lastName, phone, status }) => ({ id, firstName, lastName, phone, status }));
+    return Response.json({ total: list.length, thisMonth, recent });
+  }
   return Response.json({ appointments: list });
 });
 

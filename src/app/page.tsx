@@ -81,7 +81,7 @@ export default async function HomePage() {
       />
     ),
     essays: <Essays key="essays" essays={content.essays ?? []} bg={bg("essays")} />,
-    book: <Booking key="book" bg={bg("book")} formToken={issueFormToken()} />,
+    book: <Booking key="book" bg={bg("book")} formToken={issueFormToken()} enabledServices={enabledServices} />,
     contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} extraHours={extraHours} />,
   };
   const DEFAULT_ORDER = ["home", "gallery", "team", "services", "reviews", "essays", "book", "contact"];
