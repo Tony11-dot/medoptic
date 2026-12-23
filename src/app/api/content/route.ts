@@ -1,5 +1,6 @@
 import { getContent, updateContent } from "@/lib/db";
 import { adminRoute, readJson } from "@/lib/api";
+import { UNSAFE_LINK_RESPONSE, contentHasUnsafeLink } from "@/lib/safeUrl";
 import { CONTENT_MERGE, type SiteContent } from "@/lib/types";
 
 // GET — public site content.
@@ -14,6 +15,7 @@ export const PATCH = adminRoute(async (request) => {
   const read = await readJson<Partial<SiteContent>>(request);
   if ("error" in read) return read.error;
   const body = read.body;
+  if (contentHasUnsafeLink(body as never)) return UNSAFE_LINK_RESPONSE();
 
   const updated = await updateContent((c) => {
     const next: Record<string, unknown> = { ...c };
