@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 // Stand-in for next/headers under plain node: a cookie jar the tests fill
 // (globalThis.__cookieJar), so route handlers and layouts can be called directly.
 const jar = (globalThis.__cookieJar ??= new Map());

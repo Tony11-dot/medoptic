@@ -10,7 +10,7 @@ import { SESSION_COOKIE } from "../src/lib/authCookie";
 import { SNIFF_BYTES, sniffImageType } from "../src/lib/images";
 
 const jar = (globalThis as unknown as { __cookieJar: Map<string, string> }).__cookieJar;
-const bytes = (...parts: (number[] | string)[]) => Buffer.concat(parts.map((p) => (typeof p === "string" ? Buffer.from(p, "latin1") : Buffer.from(p))));
+const bytes = (...parts: (number[] | string | Buffer)[]) => Buffer.concat(parts.map((p) => (typeof p === "string" ? Buffer.from(p, "latin1") : Buffer.from(p))));
 const PAD = Buffer.alloc(24, 7);
 const GOOD: Record<string, Buffer> = {
   "image/jpeg": bytes([0xff, 0xd8, 0xff, 0xe0], PAD),
