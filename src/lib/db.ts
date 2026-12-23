@@ -17,6 +17,7 @@ import {
   upsertPatient,
 } from "./patientStore";
 import type { PatientInput } from "./patient";
+import { invalidate } from "./publicCache";
 
 // Local-dev file storage (only used when Redis isn't configured).
 const DATA_DIR = process.env.VERCEL ? "/tmp/medoptic-data" : path.join(process.cwd(), "data");
@@ -107,6 +108,13 @@ async function mutateRedis<T>(key: string, fn: (current: T) => T | Promise<T>, f
 
 /** Run a read-modify-write atomically (CAS on Redis, per-key lock on files). */
 async function mutate<T>(key: string, fn: (current: T) => T | Promise<T>, fallback: T): Promise<T> {
+  const saved = await mutateStored(key, fn, fallback);
+  // The cached public data (publicCache.ts) is thrown away as soon as a collection it holds is saved.
+  invalidate(key);
+  return saved;
+}
+
+async function mutateStored<T>(key: string, fn: (current: T) => T | Promise<T>, fallback: T): Promise<T> {
   if (useRedis) return mutateRedis(key, fn, fallback);
   const prev = locks.get(key) ?? Promise.resolve();
   let release!: () => void;
