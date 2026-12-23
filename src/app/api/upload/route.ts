@@ -1,22 +1,8 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isAuthed } from "@/lib/authCookie";
 import { IMAGE_TYPES } from "@/lib/images";
-
-// Find the Vercel Blob read-write token. The SDK reads BLOB_READ_WRITE_TOKEN,
-// but when a Blob store is connected under a custom name Vercel may expose the
-// token under a different variable. Blob tokens always start with
-// "vercel_blob_rw_", so fall back to scanning the environment for it and pin it
-// to BLOB_READ_WRITE_TOKEN so the SDK picks it up.
-function resolveBlobToken(): string | undefined {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return process.env.BLOB_READ_WRITE_TOKEN;
-  for (const value of Object.values(process.env)) {
-    if (typeof value === "string" && value.startsWith("vercel_blob_rw_")) {
-      process.env.BLOB_READ_WRITE_TOKEN = value;
-      return value;
-    }
-  }
-  return undefined;
-}
+import { resolveBlobToken } from "@/lib/blob";
+import { checkUploadedBlob } from "@/lib/blobVerify";
 
 // POST — issues a short-lived token so the browser can upload an image straight
 // to Vercel Blob (bypasses the serverless request-size limit, so large phone
@@ -45,7 +31,13 @@ export async function POST(request: Request) {
           addRandomSuffix: true,
         };
       },
-      onUploadCompleted: async () => {},
+      // Vercel calls this itself once the file is stored (a signed callback, not the browser): the
+      // real type is checked from the bytes even if the page never calls /api/upload/verify.
+      // A file that is not an allowed picture is deleted.
+      onUploadCompleted: async ({ blob }) => {
+        const check = await checkUploadedBlob(blob.url);
+        if (!check.ok) console.warn(`[upload] a stored file was refused (${check.reason})`);
+      },
     });
     return Response.json(result);
   } catch (e) {

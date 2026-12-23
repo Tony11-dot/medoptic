@@ -38,15 +38,18 @@ export function ImageUpload({
       const safePath = `uploads/photo.${ext}`;
 
       // Try direct-to-Blob (production). Returns 501 locally → fall back.
+      let blobUrl: string | null = null;
       try {
-        const blob = await blobUpload(safePath, file, {
-          access: "public",
-          handleUploadUrl: "/api/upload",
-        });
-        onChange(blob.url);
-        return;
+        blobUrl = (await blobUpload(safePath, file, { access: "public", handleUploadUrl: "/api/upload" })).url;
       } catch {
-        // fall through to local server upload
+        // not configured here (local development): fall through to the local server upload
+      }
+      if (blobUrl) {
+        // The server looks inside the file before the page may use it (and deletes it when it is not a picture).
+        const verify = await fetch("/api/upload/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: blobUrl }) });
+        if (!verify.ok) throw new Error(t.admin.imageUpload.failed);
+        onChange(blobUrl);
+        return;
       }
       const fd = new FormData();
       fd.append("file", file);
