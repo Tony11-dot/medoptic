@@ -109,6 +109,7 @@ export interface Dict {
     noSlotsAtAll: string;
     slotTaken: string;
     tooMany: string;
+    formExpired: string;
     yourSlot: string;
     dayNote: string;
     extraHours: string;
@@ -615,6 +616,7 @@ export const dictionaries: Record<Locale, Dict> = {
       noSlotsAtAll: "אין כרגע תורים פנויים. חייגו אלינו ונשמח לעזור.",
       slotTaken: "השעה הזו נתפסה הרגע — בחרו שעה אחרת.",
       tooMany: "כבר יש מספר תורים פעילים על מספר הטלפון הזה. לתיאום נוסף חייגו אלינו.",
+      formExpired: "הדף היה פתוח זמן רב. רעננו את הדף ונסו שוב.",
       yourSlot: "התור שלכם",
       dayNote: "הערה ליום זה",
       extraHours: "שעות פתיחה נוספות",
@@ -1101,6 +1103,7 @@ export const dictionaries: Record<Locale, Dict> = {
       noSlotsAtAll: "No free appointments right now. Give us a call and we'll help.",
       slotTaken: "That time was just taken — please pick another.",
       tooMany: "This phone number already has several active bookings. Please call us to arrange more.",
+      formExpired: "This page has been open a long time. Please refresh it and try again.",
       yourSlot: "Your appointment",
       dayNote: "Note for this day",
       extraHours: "Extra opening hours",
@@ -1587,6 +1590,7 @@ export const dictionaries: Record<Locale, Dict> = {
       noSlotsAtAll: "Сейчас нет свободных мест. Позвоните нам — мы поможем.",
       slotTaken: "Это время только что заняли — выберите другое.",
       tooMany: "На этот номер телефона уже есть несколько активных записей. Позвоните нам, чтобы записаться ещё.",
+      formExpired: "Страница была открыта слишком долго. Обновите её и попробуйте снова.",
       yourSlot: "Ваша запись",
       dayNote: "Примечание к этому дню",
       extraHours: "Дополнительные часы работы",

@@ -157,7 +157,8 @@ export function Booking({ bg, formToken, enabledServices }: { bg?: string; formT
       }
       if (res.status === 400) {
         // The page was left open for days (its form token ran out): a fresh load brings a new one.
-        toast.error(t.booking.errors.generic);
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error === "form_expired" ? t.booking.formExpired : t.booking.errors.generic);
         return;
       }
       if (res.status === 429) {
