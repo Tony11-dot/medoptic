@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { getServices, updateServices } from "@/lib/db";
 import { adminRoute, readJson } from "@/lib/api";
+import { isAuthed } from "@/lib/authCookie";
 import { parseDurationInput } from "@/lib/schedule";
 import { parseLocalized, isBlank } from "@/lib/localized";
 import type { Service } from "@/lib/types";
@@ -13,9 +14,10 @@ function imageList(v: unknown): string[] {
 }
 
 // GET — list services. Public callers (the booking form) only need enabled ones;
-// the admin panel passes ?all=1 to also see disabled services.
+// the admin panel passes ?all=1 to also see disabled services. For anyone who is not
+// signed in as an admin the flag is ignored (a switched-off service is not public).
 export async function GET(request: Request) {
-  const all = new URL(request.url).searchParams.get("all") === "1";
+  const all = new URL(request.url).searchParams.get("all") === "1" && (await isAuthed());
   const services = (await getServices()).slice().sort((a, b) => a.order - b.order);
   const visible = all ? services : services.filter((s) => s.enabled);
   return Response.json({ services: visible });

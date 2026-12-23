@@ -1,5 +1,6 @@
 import { getAppointments, getBookingSettings, getServices, getVacations } from "@/lib/db";
-import { appointmentDuration, durationResolver, serviceDuration, windowAvailability, BUSINESS_TZ } from "@/lib/schedule";
+import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { DEFAULT_DURATION_MINUTES, appointmentDuration, durationResolver, serviceDuration, windowAvailability, BUSINESS_TZ } from "@/lib/schedule";
 
 // GET /api/availability?service=<id> — the open days & free time slots a
 // customer can book for that service (public; drives the slot picker).
@@ -11,6 +12,11 @@ export async function GET(request: Request) {
   const serviceId = params.get("service") ?? "";
   const apptId = params.get("appt") ?? "";
 
+  // The ?appt= form is keyed by a booking id: limit how many ids one address can try.
+  if (apptId && !(await rateLimit(`avail-appt:${clientIp(request)}`, 10, 10 * 60))) {
+    return Response.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const [services, settings, appointments, vacations] = await Promise.all([
     getServices(),
     getBookingSettings(),
@@ -21,9 +27,11 @@ export async function GET(request: Request) {
 
   let durationMinutes: number;
   if (apptId) {
+    // An id that is not a booking gets the same kind of answer as one that is (a grid for the
+    // default length), so this route cannot be used to find out which ids exist. The change
+    // page then asks /self for the booking itself, which is where a missing one shows up.
     const appt = appointments.find((a) => a.id === apptId);
-    if (!appt) return Response.json({ error: "Not found" }, { status: 404 });
-    durationMinutes = appointmentDuration(appt, byService);
+    durationMinutes = appt ? appointmentDuration(appt, byService) : DEFAULT_DURATION_MINUTES;
   } else {
     const service = services.find((s) => s.id === serviceId && s.enabled);
     if (!service) {
@@ -39,7 +47,7 @@ export async function GET(request: Request) {
     durationMinutes,
     appointments,
     Date.now(),
-    { durationByService: byService, excludeId: apptId || undefined },
+    { durationByService: byService, excludeId: appointments.some((a) => a.id === apptId) ? apptId : undefined },
     vacations,
   );
 
