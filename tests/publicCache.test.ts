@@ -34,7 +34,7 @@ beforeEach(async () => {
 });
 afterEach(() => useCacheDriverForTests(null));
 
-const L = { ar: "", he: "", en: "x" };
+const L = { ar: "", he: "", en: "x", ru: "" };
 const svc = (id: string, enabled: boolean, order: number): Service => ({ id, label: L, description: L, image: "", images: [], enabled, order, createdAt: "2026-01-01T00:00:00.000Z" }) as Service;
 
 test("the second visit is served from the cache", async () => {
