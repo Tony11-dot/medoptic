@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
+import { BOOKING_FORM_FIELD, BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { useToast } from "@/components/ui/Toast";
@@ -26,7 +26,7 @@ interface FormValues {
   reminderChannels: ReminderChannel[];
 }
 
-export function Booking({ bg }: { bg?: string }) {
+export function Booking({ bg, formToken }: { bg?: string; formToken?: string | null }) {
   const { t, pick } = useI18n();
   const toast = useToast();
   const [step, setStep] = useState<"details" | "time">("details");
@@ -143,7 +143,7 @@ export function Booking({ bg }: { bg?: string }) {
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, appointmentAt: selectedSlot.iso, [BOOKING_TRAP_FIELD]: trap || undefined }),
+        body: JSON.stringify({ ...values, appointmentAt: selectedSlot.iso, [BOOKING_TRAP_FIELD]: trap || undefined, [BOOKING_FORM_FIELD]: formToken ?? undefined }),
       });
       if (res.status === 409 || res.status === 422) {
         // Cinema-style: the seat was grabbed first, or the slot slid into the
@@ -151,6 +151,11 @@ export function Booking({ bg }: { bg?: string }) {
         toast.error(t.booking.slotTaken);
         setSelectedSlot(null);
         await loadAvailability(values.service);
+        return;
+      }
+      if (res.status === 400) {
+        // The page was left open for days (its form token ran out): a fresh load brings a new one.
+        toast.error(t.booking.errors.generic);
         return;
       }
       if (res.status === 429) {

@@ -6,7 +6,8 @@ import { isUpcoming, logAppointmentEvent, stampNotified } from "@/lib/appointmen
 import { notifyCustomer, notifyAdminNewBooking, resolveServiceLabel } from "@/lib/notify";
 import { durationResolver, isFreeSlot, serviceDuration } from "@/lib/schedule";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
-import { BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
+import { BOOKING_FORM_FIELD, BOOKING_TRAP_FIELD } from "@/lib/bookingTrap";
+import { checkFormToken } from "@/lib/formToken";
 import type { Appointment } from "@/lib/types";
 
 // Abuse guards on the public booking endpoint (it reserves slots and triggers
@@ -50,6 +51,17 @@ export async function POST(request: Request) {
   if (typeof trap === "string" && trap.trim()) {
     return Response.json({ appointment: { id: randomUUID() } }, { status: 201 });
   }
+
+  // Minimum fill time, judged from a signed timestamp the page was rendered with: a request
+  // that comes back faster than a person could fill the form looks accepted and stores nothing;
+  // one without a valid token (a script posting straight to the API, or a page left open for
+  // days) is told to reload the page, which brings a fresh token.
+  const formCheck = checkFormToken((read.body as Record<string, unknown> | null)?.[BOOKING_FORM_FIELD]);
+  if (formCheck === "too_fast") {
+    console.warn("[appointments] booking refused: the form was submitted faster than a person can fill it");
+    return Response.json({ appointment: { id: randomUUID() } }, { status: 201 });
+  }
+  if (formCheck === "invalid") return Response.json({ error: "form_expired" }, { status: 400 });
 
   // Only allow booking a service that currently exists and is enabled.
   const [services, settings, vacations] = await Promise.all([

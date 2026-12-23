@@ -14,6 +14,7 @@ import { Booking } from "@/components/site/Booking";
 import { Footer } from "@/components/site/Footer";
 import { BlocksLive } from "@/components/site/Blocks";
 import { getGoogleRating, getGoogleReviews } from "@/lib/reviews";
+import { issueFormToken } from "@/lib/formToken";
 import { dateStrInTz, upcomingExtraHours } from "@/lib/schedule";
 import type { BlocksPosition, Review } from "@/lib/types";
 
@@ -80,7 +81,7 @@ export default async function HomePage() {
       />
     ),
     essays: <Essays key="essays" essays={content.essays ?? []} bg={bg("essays")} />,
-    book: <Booking key="book" bg={bg("book")} />,
+    book: <Booking key="book" bg={bg("book")} formToken={issueFormToken()} />,
     contact: <Footer key="contact" footer={content.footer} styles={content.styles} openingRules={bookingSettings.rules} extraHours={extraHours} />,
   };
   const DEFAULT_ORDER = ["home", "gallery", "team", "services", "reviews", "essays", "book", "contact"];
