@@ -153,6 +153,8 @@ export function Reviews({
             <img
               src={rev.image}
               alt={rev.author || "Google review"}
+              loading="lazy"
+              decoding="async"
               style={{ objectPosition: rev.imagePosition }}
               className="h-full w-full object-cover"
             />

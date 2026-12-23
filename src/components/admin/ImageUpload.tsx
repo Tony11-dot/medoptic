@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
 import { IMAGE_EXTENSIONS, IMAGE_TYPES } from "@/lib/images";
+import { downscaleImage } from "@/lib/downscaleImage";
 
 // Uploads an image and reports the resulting URL. In production it goes straight
 // from the browser to Vercel Blob (so large photos work); locally it falls back
@@ -27,9 +28,11 @@ export function ImageUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  async function upload(file: File) {
+  async function upload(chosen: File) {
     setBusy(true);
     try {
+      // A new photo is shrunk here, in the browser (max 2400 px on the long side), before it is uploaded.
+      const file = await downscaleImage(chosen);
       // Use an ASCII-safe upload path. The original file name may contain Hebrew
       // or special characters, which Safari rejects when the Blob client puts the
       // path in a request header ("string did not match the expected pattern").

@@ -80,7 +80,7 @@ function BlockInner({ block: b, pick }: { block: Block; pick: Pick }) {
   // image
   const img = b.image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={b.image} alt="" loading="lazy" className="h-auto w-full rounded-2xl shadow-sm" />
+    <img src={b.image} alt="" loading="lazy" decoding="async" className="h-auto w-full rounded-2xl shadow-sm" />
   ) : (
     <div className="aspect-video overflow-hidden rounded-2xl">
       <ImageBlock src="" alt="image" rounded="rounded-2xl" />
