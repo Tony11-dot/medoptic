@@ -11,6 +11,7 @@
     "test:csp": "node tests/browser/csp-check.mjs"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "@upstash/redis": "^1.38.0",
     "@vercel/blob": "^2.4.0",
     "clsx": "^2.1.1",

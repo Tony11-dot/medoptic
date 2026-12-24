@@ -7,7 +7,7 @@ import "server-only";
 import { createHash } from "crypto";
 import { kv } from "./redis";
 import { passwordProblem } from "./passwordRules";
-import { hashPassword, newSalt } from "./passwordHash";
+import { hashPassword } from "./passwordHash";
 import { destroySessionsOf } from "./session";
 
 const PREFIX = "admin-user:";
@@ -17,7 +17,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string; // lower-cased
-  salt: string;
+  salt?: string; // only on accounts saved before Argon2id (old scrypt hash); Argon2id carries its own
   hash: string;
   createdAt: string;
   createdBy: string; // the owner's name at the time
@@ -80,13 +80,11 @@ export async function addUser(
   if (problem) return { ok: false, reason: problem };
   if (await findUserByEmail(email)) return { ok: false, reason: "exists" };
   if ((await listUsers()).length >= MAX_USERS) return { ok: false, reason: "too_many" };
-  const salt = newSalt();
   const user: AdminUser = {
     id: userIdFor(email),
     name,
     email,
-    salt,
-    hash: hashPassword(input.password, salt),
+    hash: await hashPassword(input.password),
     createdAt: new Date(Date.now()).toISOString(),
     createdBy,
   };
