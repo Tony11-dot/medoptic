@@ -16,7 +16,7 @@ export interface LegalSection {
 
 /** Shared chrome for static legal pages (privacy/cookies/terms) — a minimal
  * header, the localized sections, and a way back to the site. */
-export function LegalPage({ title, sections }: { title: Localized; sections: LegalSection[] }) {
+export function LegalPage({ title, sections, updated = UPDATED }: { title: Localized; sections: LegalSection[]; updated?: Localized }) {
   const { pick } = useI18n();
 
   return (
@@ -35,7 +35,7 @@ export function LegalPage({ title, sections }: { title: Localized; sections: Leg
           {pick(BACK)}
         </Link>
         <h1 className="mt-4 text-3xl font-extrabold text-ink md:text-4xl">{pick(title)}</h1>
-        <p className="mt-2 text-sm text-muted">{pick(UPDATED)}</p>
+        <p className="mt-2 text-sm text-muted">{pick(updated)}</p>
 
         <div className="mt-8 space-y-8">
           {sections.map((s, i) => (
