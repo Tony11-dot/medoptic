@@ -4,7 +4,7 @@
 // is a list of every folder, read from the per-patient keys (patientStore.ts);
 // restore with restorePatients(date), which puts each folder back by id.
 import "server-only";
-import { getPatients, putPatient } from "./db";
+import { getPatient, getPatients, putPatient } from "./db";
 import type { Patient } from "./types";
 import { kv } from "./redis";
 
@@ -24,6 +24,10 @@ export async function backupPatients(): Promise<{ date: string; folders: number 
 export async function restorePatients(date: string): Promise<number> {
   const snapshot = await (await kv()).get<Patient[]>(keyFor(date));
   if (!snapshot) throw new Error(`no backup for ${date}`);
-  for (const p of snapshot) await putPatient(p);
+  for (const p of snapshot) {
+    // Photos are not in the snapshot, so a folder that still exists keeps its present count of them.
+    const now = await getPatient(p.id);
+    await putPatient(now?.photoCount ? { ...p, photoCount: now.photoCount } : p);
+  }
   return snapshot.length;
 }

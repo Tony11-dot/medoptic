@@ -3,6 +3,7 @@
 import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 
 const TITLE = { he: "מדיניות פרטיות", en: "Privacy Policy", ru: "Политика конфиденциальности" };
+const UPDATED = { he: "עודכן לאחרונה: דצמבר 2026", en: "Last updated: December 2026", ru: "Последнее обновление: декабрь 2026" };
 
 const SECTIONS: LegalSection[] = [
   {
@@ -32,6 +33,11 @@ const SECTIONS: LegalSection[] = [
         he: "במרפאה: תוצאות בדיקות ראייה ומרשמים נשמרים בתיק לקוח המזוהה במספר תעודת זהות ותאריך לידה. מידע זה מוזן על ידי הצוות בלבד ואינו נגיש לציבור.",
         en: "At the clinic: eye-exam results and prescriptions are kept in a customer file identified by national ID number and date of birth. This information is entered by our staff only and is never publicly accessible.",
         ru: "В клинике: результаты проверки зрения и рецепты хранятся в карте клиента, привязанной к номеру удостоверения личности и дате рождения. Эти данные вносит только наш персонал, и они не доступны публично.",
+      },
+      {
+        he: "תמונות: הצוות עשוי לצרף לתיק הלקוח תמונות הקשורות לטיפול בכם, למשל צילום של מרשם. התמונות משמשות אך ורק למתן השירות לכם, נשמרות באחסון פרטי ללא קישור ציבורי, ורק צוות MEDOPTIC המחובר למערכת הניהול יכול לפתוח אותן. נתוני המיקום שהטלפון מוסיף לתמונה מוסרים לפני השמירה.",
+        en: "Photos: our staff may add photos related to your care to your customer file, such as a picture of a prescription. They are used only to provide our service to you, are kept in private storage with no public link, and can be opened only by MEDOPTIC staff signed in to the admin system. Location data that a phone adds to a photo is removed before it is saved.",
+        ru: "Фотографии: наш персонал может добавить в карту клиента фотографии, связанные с вашим обслуживанием, например снимок рецепта. Они используются только для оказания вам услуг, хранятся в закрытом хранилище без публичных ссылок, и открыть их могут только сотрудники MEDOPTIC, вошедшие в систему управления. Данные о местоположении, которые телефон добавляет к снимку, удаляются перед сохранением.",
       },
     ],
   },
@@ -64,9 +70,9 @@ const SECTIONS: LegalSection[] = [
         ru: "Доступ к системе управления защищён личными паролями и ограничен персоналом MEDOPTIC. Данные о записях хранятся столько, сколько нужно для работы сервиса, а медицинские записи — в соответствии с требованиями закона.",
       },
       {
-        he: "תקופות שמירה: תיקי מטופלים (פרטים ובדיקות) נשמרים עד שהם נמחקים, על פי בקשתכם או כנדרש בחוק. יומן הגישה לתיקי מטופלים, שמתעד איזה איש צוות פתח או שינה תיק ומתי (ללא תוכן התיק), נשמר 400 יום. עותקי גיבוי יומיים של רשימת המטופלים נשמרים 14 יום ואז נמחקים אוטומטית.",
-        en: "Retention periods: patient files (details and exams) are kept until they are deleted, at your request or as the law requires. The patient access log, which records which staff member opened or changed a file and when (never the file's contents), is kept for 400 days. Daily backup copies of the patient list are kept for 14 days and then deleted automatically.",
-        ru: "Сроки хранения: карты пациентов (данные и обследования) хранятся до удаления — по вашей просьбе или по требованию закона. Журнал доступа к картам пациентов, в котором фиксируется, какой сотрудник открыл или изменил карту и когда (без содержимого карты), хранится 400 дней. Ежедневные резервные копии списка пациентов хранятся 14 дней и затем автоматически удаляются.",
+        he: "תקופות שמירה: תיקי מטופלים (פרטים, בדיקות ותמונות) נשמרים עד שהם נמחקים, על פי בקשתכם או כנדרש בחוק. יומן הגישה לתיקי מטופלים, שמתעד איזה איש צוות פתח או שינה תיק ומתי (ללא תוכן התיק), נשמר 400 יום. עותקי גיבוי יומיים של רשימת המטופלים נשמרים 14 יום ואז נמחקים אוטומטית. עותקי גיבוי מוצפנים של תמונות נמחקים תוך 30 יום ממחיקת התמונה.",
+        en: "Retention periods: patient files (details, exams and photos) are kept until they are deleted, at your request or as the law requires. The patient access log, which records which staff member opened or changed a file and when (never the file's contents), is kept for 400 days. Daily backup copies of the patient list are kept for 14 days and then deleted automatically. Encrypted backup copies of photos are deleted within 30 days after the photo is deleted.",
+        ru: "Сроки хранения: карты пациентов (данные, обследования и фотографии) хранятся до удаления — по вашей просьбе или по требованию закона. Журнал доступа к картам пациентов, в котором фиксируется, какой сотрудник открыл или изменил карту и когда (без содержимого карты), хранится 400 дней. Ежедневные резервные копии списка пациентов хранятся 14 дней и затем автоматически удаляются. Зашифрованные резервные копии фотографий удаляются в течение 30 дней после удаления фотографии.",
       },
     ],
   },
@@ -93,5 +99,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={TITLE} sections={SECTIONS} />;
+  return <LegalPage title={TITLE} sections={SECTIONS} updated={UPDATED} />;
 }

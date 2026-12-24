@@ -16,6 +16,14 @@ encrypts it with `age` before it touches the disk. The key to open it is in the 
   patient fifteen times). Everything else is in: patients, the index, the ID lookup, the access log, admin users,
   bookings, content.
 
+## Photos
+Patient photos are not in the database, so they have their own step: `scripts/backup-photos.sh` reads
+`GET /api/backup/photos` (same `BACKUP_TOKEN`) and keeps one `age`-encrypted file per photo, under the same path as in
+the store. It downloads only new ones, and erases a copy 14 days after the photo is erased on the site.
+Copy it next to `backup.sh` and call it at the end of that script with `BACKUP_TOKEN`, `AGE_RECIPIENT`, `PHOTOS_DIR` and
+`SITE` set. Any exit code but 0 means it stopped early; the next run continues.
+To put a photo back, decrypt it and upload it to the private store under its original path (the file's path without `.age`).
+
 ## Setting it up (once)
 In Vercel (project settings, Environment Variables) add `BACKUP_TOKEN` for Production. The value is made by
 `~/Dev/Tools/backups/setup.sh` and copied to the clipboard; paste it, save, redeploy.

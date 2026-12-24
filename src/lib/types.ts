@@ -256,6 +256,8 @@ export interface Patient {
   idNumber: string;
   /** תאריך לידה — the patient's date of birth, "YYYY-MM-DD" (optional). */
   birthDate?: string;
+  /** How many photos the folder has (for the button; the photos are stored apart, see lib/patientPhotos.ts). */
+  photoCount?: number;
   exams: EyeExam[];
 }
 

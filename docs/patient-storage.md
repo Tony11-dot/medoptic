@@ -31,6 +31,9 @@ keys match the old value exactly and first saves what they held to
 `backup:patients:keyed-before-remigration:<date>` (45 days). Without the hold key, clearing the marker alone
 just re-migrates on the next request.
 
+## Photos
+Not in Redis: see `docs/patient-photos.md`. The folder holds only `photoCount`.
+
 ## Backups
 `/api/backup/run` (daily, 14 copies) reads every patient through the index, so snapshots contain all folders.
 `restorePatients(date)` in `src/lib/backup.ts` puts a snapshot's folders back by id.
