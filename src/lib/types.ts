@@ -256,6 +256,8 @@ export interface Patient {
   idNumber: string;
   /** תאריך לידה — the patient's date of birth, "YYYY-MM-DD" (optional). */
   birthDate?: string;
+  /** When the folder's photo was saved (absent = no photo). The picture is stored apart; see lib/patientPhoto.ts. */
+  photoAt?: string;
   exams: EyeExam[];
 }
 

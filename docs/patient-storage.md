@@ -31,6 +31,13 @@ keys match the old value exactly and first saves what they held to
 `backup:patients:keyed-before-remigration:<date>` (45 days). Without the hold key, clearing the marker alone
 just re-migrates on the next request.
 
+## Photos
+One photo per folder, in its own key `patient-photo:<id>` (`src/lib/patientPhoto.ts`); the folder only holds `photoAt`.
+Never in Vercel Blob: files there have public addresses. Photos are served by `/api/patients/<id>/photo` (admin only,
+logged). The admin page shrinks them to a JPEG of at most 1400 px (usually 100-300 KB, limit 700 KB).
+The nightly off-site export contains them. The 14 daily snapshots inside Redis do not: a folder restored from one
+after it was deleted comes back without its picture.
+
 ## Backups
 `/api/backup/run` (daily, 14 copies) reads every patient through the index, so snapshots contain all folders.
 `restorePatients(date)` in `src/lib/backup.ts` puts a snapshot's folders back by id.

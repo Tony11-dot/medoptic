@@ -10,6 +10,7 @@ import { RX_FIELDS, type EyeExam, type Patient, type RxResult, type RxTable } fr
 import { inputCls, inputClsFull } from "@/components/admin/adminUi";
 import { DateField } from "@/components/ui/DatePicker";
 import { BulkBar, BulkCheckbox, bulkDelete, useBulkSelect } from "@/components/admin/BulkSelect";
+import { PatientPhoto } from "@/components/admin/PatientPhoto";
 import { cn } from "@/lib/cn";
 
 const emptyTable = (): RxTable => ({ od: {}, os: {} });
@@ -177,6 +178,12 @@ export default function TestsPage() {
     }
   }
 
+  // Photos save on their own: only `photoAt` moves, so unsaved edits in an open folder stay.
+  function photoChanged({ id, photoAt }: Patient) {
+    setItems((list) => list.map((p) => (p.id === id ? { ...p, photoAt } : p)));
+    setFolder((f) => (f?.id === id ? { ...f, photoAt } : f));
+  }
+
   async function removeFolder(p: Patient) {
     setBusy(true);
     try {
@@ -256,7 +263,8 @@ export default function TestsPage() {
             </h1>
             <p className="mt-1 text-sm text-muted">{t.admin.tests.folder}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {folder.id && <PatientPhoto patient={folder} onChange={photoChanged} />}
             <Button variant="secondary" size="sm" onClick={() => { setFolder(null); setOpenExam(null); }}>← {t.admin.tests.back}</Button>
             <Button onClick={saveFolder} disabled={busy}>{busy ? t.admin.saving : t.admin.tests.saveFolder}</Button>
           </div>
@@ -489,6 +497,7 @@ export default function TestsPage() {
                   <BulkCheckbox checked={bulk.allSelected} onChange={bulk.toggleAll} label={t.admin.bulk.selected} />
                 </th>
                 <th className="px-4 py-3 text-start">{t.admin.queue.name}</th>
+                <th className="px-4 py-3 text-start">{t.admin.tests.photo.column}</th>
                 <th className="px-4 py-3 text-start">{t.admin.tests.idNumber}</th>
                 <th className="px-4 py-3 text-start">{t.admin.tests.birthDate}</th>
                 <th className="px-4 py-3 text-start">{t.admin.tests.examsCol}</th>
@@ -497,9 +506,9 @@ export default function TestsPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {loading ? (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{t.admin.loading}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted">{t.admin.loading}</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{t.admin.tests.none}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted">{t.admin.tests.none}</td></tr>
               ) : (
                 filtered.map((p) => (
                   <tr key={p.id} className={cn("cursor-pointer transition hover:bg-surface/60", bulk.isSelected(p.id) && "bg-brand-50/40")} onClick={() => { setFolder(p); setOpenExam(null); }}>
@@ -507,6 +516,9 @@ export default function TestsPage() {
                       <BulkCheckbox checked={bulk.isSelected(p.id)} onChange={() => bulk.toggle(p.id)} label={`${p.firstName} ${p.lastName}`} />
                     </td>
                     <td className="px-4 py-3 font-medium text-ink">📁 {p.firstName} {p.lastName}</td>
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <PatientPhoto patient={p} onChange={photoChanged} />
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3" dir="ltr">{p.idNumber}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted" dir="ltr">{p.birthDate ? fmtDate(p.birthDate) : "—"}</td>
                     <td className="px-4 py-3"><span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-dark">{p.exams.length}</span></td>
