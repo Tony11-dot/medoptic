@@ -10,7 +10,7 @@ import { RX_FIELDS, type EyeExam, type Patient, type RxResult, type RxTable } fr
 import { inputCls, inputClsFull } from "@/components/admin/adminUi";
 import { DateField } from "@/components/ui/DatePicker";
 import { BulkBar, BulkCheckbox, bulkDelete, useBulkSelect } from "@/components/admin/BulkSelect";
-import { PatientPhoto } from "@/components/admin/PatientPhoto";
+import { PatientPhotos } from "@/components/admin/PatientPhotos";
 import { cn } from "@/lib/cn";
 
 const emptyTable = (): RxTable => ({ od: {}, os: {} });
@@ -178,10 +178,10 @@ export default function TestsPage() {
     }
   }
 
-  // Photos save on their own: only `photoAt` moves, so unsaved edits in an open folder stay.
-  function photoChanged({ id, photoAt }: Patient) {
-    setItems((list) => list.map((p) => (p.id === id ? { ...p, photoAt } : p)));
-    setFolder((f) => (f?.id === id ? { ...f, photoAt } : f));
+  // Photos save on their own: only `photoCount` moves, so unsaved edits in an open folder stay.
+  function photosChanged({ id, photoCount }: Patient) {
+    setItems((list) => list.map((p) => (p.id === id ? { ...p, photoCount } : p)));
+    setFolder((f) => (f?.id === id ? { ...f, photoCount } : f));
   }
 
   async function removeFolder(p: Patient) {
@@ -264,7 +264,7 @@ export default function TestsPage() {
             <p className="mt-1 text-sm text-muted">{t.admin.tests.folder}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {folder.id && <PatientPhoto patient={folder} onChange={photoChanged} />}
+            {folder.id && <PatientPhotos patient={folder} onChange={photosChanged} />}
             <Button variant="secondary" size="sm" onClick={() => { setFolder(null); setOpenExam(null); }}>← {t.admin.tests.back}</Button>
             <Button onClick={saveFolder} disabled={busy}>{busy ? t.admin.saving : t.admin.tests.saveFolder}</Button>
           </div>
@@ -517,7 +517,7 @@ export default function TestsPage() {
                     </td>
                     <td className="px-4 py-3 font-medium text-ink">📁 {p.firstName} {p.lastName}</td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <PatientPhoto patient={p} onChange={photoChanged} />
+                      <PatientPhotos patient={p} onChange={photosChanged} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3" dir="ltr">{p.idNumber}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted" dir="ltr">{p.birthDate ? fmtDate(p.birthDate) : "—"}</td>

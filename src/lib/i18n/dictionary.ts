@@ -223,7 +223,7 @@ export interface Dict {
       importDone: string;
       importFail: string;
       importNone: string;
-      photo: { column: string; add: string; view: string; saved: string; removed: string; removeWarn: string; unreadable: string; loadError: string };
+      photo: { column: string; photos: string; add: string; view: string; saved: string; removed: string; removeWarn: string; unreadable: string; loadError: string; notConnected: string; none: string; more: string; all: string; newer: string; older: string };
     };
     schedule: {
       title: string;
@@ -727,7 +727,7 @@ export const dictionaries: Record<Locale, Dict> = {
         importDone: "תיקיות יובאו בהצלחה",
         importFail: "לא הצלחנו לקרוא את הקובץ. ודאו שזה pptx / xlsx / csv / accdb.",
         importNone: "לא זוהו נתוני בדיקות בקובץ.",
-        photo: { column: "תמונה", add: "הוספת תמונה", view: "הצגת תמונה", saved: "התמונה נשמרה", removed: "התמונה הוסרה", removeWarn: "להסיר את התמונה? הפעולה אינה הפיכה.", unreadable: "לא הצלחנו לקרוא את התמונה. נסו קובץ JPG או PNG.", loadError: "לא הצלחנו לטעון את התמונה." },
+        photo: { column: "תמונות", photos: "תמונות", add: "הוספת תמונות", view: "הצגת תמונה", saved: "נשמר", removed: "התמונה נמחקה", removeWarn: "למחוק את התמונה? הפעולה אינה הפיכה.", unreadable: "לא הצלחנו לקרוא את התמונה. נסו קובץ JPG או PNG.", loadError: "לא הצלחנו לטעון את התמונות.", notConnected: "אחסון התמונות עדיין לא חובר לאתר.", none: "אין תמונות.", more: "עוד תמונות", all: "כל התמונות", newer: "חדשה יותר", older: "ישנה יותר" },
       },
       schedule: {
         title: "יומן ושעות פתיחה",
@@ -1215,7 +1215,7 @@ export const dictionaries: Record<Locale, Dict> = {
         importDone: "folders imported successfully",
         importFail: "Couldn't read the file. Make sure it's pptx / xlsx / csv / accdb.",
         importNone: "No test data detected in the file.",
-        photo: { column: "Photo", add: "Add photo", view: "View photo", saved: "Photo saved", removed: "Photo removed", removeWarn: "Remove this photo? This cannot be undone.", unreadable: "Couldn't read this photo. Try a JPG or PNG file.", loadError: "Couldn't load the photo." },
+        photo: { column: "Photos", photos: "Photos", add: "Add photos", view: "View photo", saved: "Saved", removed: "Photo deleted", removeWarn: "Delete this photo? This cannot be undone.", unreadable: "Couldn't read this photo. Try a JPG or PNG file.", loadError: "Couldn't load the photos.", notConnected: "Photo storage is not connected to the site yet.", none: "No photos.", more: "More photos", all: "All photos", newer: "Newer", older: "Older" },
       },
       schedule: {
         title: "Schedule & opening hours",
@@ -1703,7 +1703,7 @@ export const dictionaries: Record<Locale, Dict> = {
         importDone: "папок импортировано",
         importFail: "Не удалось прочитать файл. Убедитесь, что это pptx / xlsx / csv / accdb.",
         importNone: "Данные проверок в файле не найдены.",
-        photo: { column: "Фото", add: "Добавить фото", view: "Показать фото", saved: "Фото сохранено", removed: "Фото удалено", removeWarn: "Удалить это фото? Действие необратимо.", unreadable: "Не удалось прочитать фото. Попробуйте файл JPG или PNG.", loadError: "Не удалось загрузить фото." },
+        photo: { column: "Фото", photos: "Фото", add: "Добавить фото", view: "Показать фото", saved: "Сохранено", removed: "Фото удалено", removeWarn: "Удалить это фото? Действие необратимо.", unreadable: "Не удалось прочитать фото. Попробуйте файл JPG или PNG.", loadError: "Не удалось загрузить фото.", notConnected: "Хранилище фото ещё не подключено к сайту.", none: "Нет фото.", more: "Ещё фото", all: "Все фото", newer: "Новее", older: "Старее" },
       },
       schedule: {
         title: "Расписание и часы работы",

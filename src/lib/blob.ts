@@ -8,7 +8,8 @@ import "server-only";
  * to BLOB_READ_WRITE_TOKEN so the SDK picks it up. */
 export function resolveBlobToken(): string | undefined {
   if (process.env.BLOB_READ_WRITE_TOKEN) return process.env.BLOB_READ_WRITE_TOKEN;
-  for (const value of Object.values(process.env)) {
+  for (const [name, value] of Object.entries(process.env)) {
+    if (name.startsWith("PATIENT_PHOTOS_")) continue; // the private patient store, never for website pictures
     if (typeof value === "string" && value.startsWith("vercel_blob_rw_")) {
       process.env.BLOB_READ_WRITE_TOKEN = value;
       return value;

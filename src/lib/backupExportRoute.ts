@@ -6,7 +6,7 @@ import { logPatientAccess } from "./patientAccessLog";
 import { clientIp, rateLimit } from "./rateLimit";
 import type { AdminIdentity } from "./session";
 
-const BACKUP_ACTOR: AdminIdentity = { id: "backup", name: "Nightly backup (owner's Mac)", isOwner: false };
+export const BACKUP_ACTOR: AdminIdentity = { id: "backup", name: "Nightly backup (owner's Mac)", isOwner: false };
 const PER_HOUR = 300; // a full copy is about 30 pages; wrong guesses count too
 
 export async function handleBackupExport(request: Request, getClient: () => Promise<ExportClient> | null) {

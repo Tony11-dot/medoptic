@@ -23,5 +23,6 @@ export function sniffImageType(head: Uint8Array): string | null {
 /** How many leading bytes sniffImageType needs. */
 export const SNIFF_BYTES = 16;
 
-/** The largest patient photo kept (it is stored in Redis, where one value stays under 1 MB as base64). */
+/** The largest patient photo and preview kept (the admin page shrinks them to fit). */
 export const PATIENT_PHOTO_MAX_BYTES = 700 * 1024;
+export const PATIENT_THUMB_MAX_BYTES = 60 * 1024;

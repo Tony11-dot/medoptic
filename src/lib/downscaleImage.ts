@@ -53,14 +53,15 @@ export async function downscaleImage(file: File): Promise<File> {
   }
 }
 
-/** A patient photo, always redrawn as a JPEG of at most `maxBytes`. Unlike downscaleImage it never
+/** A patient photo, always redrawn as a JPEG of at most `maxBytes`: the first of the
+ * [longest side, quality] steps that fits. Unlike downscaleImage it never
  * falls back to the original file: redrawing is also what drops the phone's hidden data (GPS place,
  * device). Null when the browser cannot read the file as a picture. */
-export async function toSmallJpeg(file: File, maxBytes: number): Promise<Blob | null> {
+export async function toSmallJpeg(file: Blob, maxBytes: number, steps: [number, number][]): Promise<Blob | null> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     try {
-      for (const [side, quality] of [[1400, 0.8], [1200, 0.7], [900, 0.6]]) {
+      for (const [side, quality] of steps) {
         const canvas = document.createElement("canvas");
         Object.assign(canvas, fitWithin(bitmap.width, bitmap.height, side));
         const ctx = canvas.getContext("2d");
