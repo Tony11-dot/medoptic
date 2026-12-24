@@ -9,7 +9,11 @@
 // Node runtime only (native module): never import this from the proxy / Edge.
 import "server-only";
 import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
-import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2";
+// Loaded on first use, not at import: if the native module ever failed to load on the server, logins with the
+// existing scrypt hashes would keep working (only the upgrade to Argon2id would wait), instead of every login failing.
+type Argon2 = typeof import("@node-rs/argon2");
+let argon2: Promise<Argon2> | undefined;
+const loadArgon2 = (): Promise<Argon2> => (argon2 ??= import("@node-rs/argon2"));
 
 const ARGON2ID_OPTIONS = { algorithm: 2 /* Algorithm.Argon2id (a const enum, not importable here) */, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 export const ARGON2ID_PREFIX = "$argon2id$";
@@ -17,7 +21,7 @@ export const ARGON2ID_PREFIX = "$argon2id$";
 export const isArgon2id = (stored: string): boolean => stored.startsWith(ARGON2ID_PREFIX);
 
 /** Hash a new password with Argon2id; the result is the whole stored value (salt included). */
-export const hashPassword = (password: string): Promise<string> => argonHash(password, ARGON2ID_OPTIONS);
+export const hashPassword = async (password: string): Promise<string> => (await loadArgon2()).hash(password, ARGON2ID_OPTIONS);
 
 // ---- legacy scrypt (read-only: nothing new is ever saved this way) ----
 export const newSalt = (): string => randomBytes(16).toString("hex");
@@ -42,7 +46,7 @@ export interface PasswordVerdict {
 export async function verifyPassword(password: string, salt: string | undefined, stored: string): Promise<PasswordVerdict> {
   if (isArgon2id(stored)) {
     try {
-      return { ok: await argonVerify(stored, password), needsRehash: false };
+      return { ok: await (await loadArgon2()).verify(stored, password), needsRehash: false };
     } catch {
       return { ok: false, needsRehash: false }; // malformed stored value
     }
