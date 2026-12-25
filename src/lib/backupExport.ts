@@ -14,7 +14,9 @@ import { timingSafeEqual } from "crypto";
 export const PAGE_KEYS = 200;
 export const MIN_TOKEN_LENGTH = 32;
 const FETCH_AT_ONCE = 25;
-const SKIP_PREFIXES = ["backup:", "rl:", "session:", "txn:done:"];
+// photo-inbox:* holds encrypted photos waiting 14 days for the clinic computer: big, throwaway, and the
+// server cannot read them anyway. The photo records (patient-photos:*) and the paired key ARE backed up.
+const SKIP_PREFIXES = ["backup:", "rl:", "session:", "txn:done:", "photo-inbox:"];
 
 /** The few Redis calls the export needs (the Upstash client has all of them). */
 export interface ExportClient {

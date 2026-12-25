@@ -12,9 +12,11 @@ encrypts it with `age` before it touches the disk. The key to open it is in the 
 - Each page is logged in the patient access log as a `backup` access: time, address, "Nightly backup". No contents.
 - A page is a stream of JSON lines, `{"key","type","value"}`, then `{"cursor","keys","skipped"}`. Repeat with the
   returned cursor until it is `0`. If a page breaks half-way the download fails; it never ends as a short, clean page.
-- Left out: `session:*`, `rl:*`, `txn:done:*`, and `backup:*` (the 14 in-Redis daily snapshots, which would copy every
+- Left out: `session:*`, `rl:*`, `txn:done:*`, `photo-inbox:*` (encrypted patient photos waiting up to 14 days for the
+  clinic computer: large, temporary, unreadable by the server), and `backup:*` (the 14 in-Redis daily snapshots, which would copy every
   patient fifteen times). Everything else is in: patients, the index, the ID lookup, the access log, admin users,
-  bookings, content.
+  bookings, content, and the photo records (`patient-photos:*`: file names and hashes only, no pictures; the
+  pictures live in the folder on the clinic computer, see `docs/photos.md`) plus the paired computer's public key (`photos:device`).
 
 ## Setting it up (once)
 In Vercel (project settings, Environment Variables) add `BACKUP_TOKEN` for Production. The value is made by
