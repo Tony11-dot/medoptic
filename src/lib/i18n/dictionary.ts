@@ -334,6 +334,43 @@ export interface Dict {
       tooCommon: string;
       wrongCurrent: string;
     };
+    photos: {
+      title: string;
+      intro: string;
+      unsupported: string;
+      useThis: string;
+      oneDriveHelp: string;
+      hereOn: string;
+      folder: string;
+      allowAccess: string;
+      notSetUp: string;
+      elsewhere: (label: string) => string;
+      repairWarn: string;
+      pairedToast: string;
+      pairFail: string;
+      ownerOnly: string;
+      section: string;
+      add: string;
+      addMany: string;
+      drop: string;
+      sending: string;
+      sent: string;
+      needPair: string;
+      onClinic: (n: number) => string;
+      waiting: (n: number) => string;
+      none: string;
+      remove: string;
+      removeConfirm: string;
+      close: string;
+      saving: string;
+      savedN: (n: number) => string;
+      notImage: string;
+      sendFail: string;
+      tooBig: string;
+      missingFile: string;
+      accessBanner: string;
+      reload: string;
+    };
     twoFactor: {
       title: string;
       intro: string;
@@ -837,6 +874,43 @@ export const dictionaries: Record<Locale, Dict> = {
         tooCommon: "הסיסמה קלה מדי לניחוש (סיסמה נפוצה, רצף או מילה כמו medoptic). בחרו סיסמה אחרת.",
         wrongCurrent: "הסיסמה הנוכחית שגויה",
       },
+      photos: {
+        title: "תמונות במחשב הזה",
+        intro: "התמונות נשמרות בתיקייה במחשב המרפאה בלבד, ולא בשרת. הטלפון שולח אותן מוצפנות, והמחשב הזה פותח ושומר אותן.",
+        unsupported: "יש להשתמש ב-Chrome או ב-Edge במחשב המרפאה",
+        useThis: "להשתמש במחשב הזה לתמונות",
+        oneDriveHelp: "בחרו תיקייה בתוך OneDrive כדי שהתמונות יגובו אוטומטית.",
+        hereOn: "המחשב הזה שומר את התמונות",
+        folder: "תיקייה",
+        allowAccess: "לאפשר גישה לתיקיית התמונות",
+        notSetUp: "עדיין לא הוגדר מחשב לתמונות.",
+        elsewhere: (label) => `התמונות נשמרות במחשב אחר: ${label}`,
+        repairWarn: "תמונות שעדיין ממתינות למחשב הקודם יאבדו. להמשיך?",
+        pairedToast: "המחשב הזה שומר מעכשיו את התמונות",
+        pairFail: "לא הצלחנו להגדיר את המחשב",
+        ownerOnly: "רק הבעלים יכול להגדיר את מחשב התמונות.",
+        section: "תמונות",
+        add: "הוספת תמונה",
+        addMany: "הוספת תמונות",
+        drop: "או גררו תמונות לכאן",
+        sending: "שולח…",
+        sent: "נשלח למחשב המרפאה ✓ (יופיע שם כשהמחשב דלוק)",
+        needPair: "הבעלים צריך קודם להגדיר את מחשב המרפאה (הגדרות ← תמונות במחשב הזה).",
+        onClinic: (n) => `${n} תמונות במחשב המרפאה`,
+        waiting: (n) => `${n} ממתינות לשמירה`,
+        none: "אין עדיין תמונות.",
+        remove: "מחיקה",
+        removeConfirm: "למחוק את התמונה? הקובץ יימחק מהמחשב.",
+        close: "סגירה",
+        saving: "שומר…",
+        savedN: (n) => `${n} תמונות נשמרו במחשב`,
+        notImage: "הקובץ הזה אינו תמונה",
+        sendFail: "לא הצלחנו לשלוח את התמונה",
+        tooBig: "התמונה גדולה מדי",
+        missingFile: "קובץ התמונה לא נמצא במחשב הזה",
+        accessBanner: "כדי לשמור תמונות, יש לאפשר גישה לתיקיית התמונות.",
+        reload: "רענון",
+      },
       twoFactor: {
         title: "אימות דו-שלבי",
         intro: "שלב שני בכניסה: קוד מאפליקציית אימות בטלפון. ההפעלה היא לחשבון שלכם בלבד; ללא הפעלה הכניסה נשארת כמו היום.",
@@ -1324,6 +1398,43 @@ export const dictionaries: Record<Locale, Dict> = {
         tooCommon: "That password is too easy to guess (a common password, a sequence or a word like medoptic). Choose another.",
         wrongCurrent: "Current password is incorrect",
       },
+      photos: {
+        title: "Photos on this computer",
+        intro: "Photos are kept in a folder on the clinic computer only, never on the server. Phones send them encrypted, and this computer opens and saves them.",
+        unsupported: "Use Chrome or Edge on the clinic computer",
+        useThis: "Use this computer for photos",
+        oneDriveHelp: "Choose a folder inside OneDrive so the photos are backed up automatically.",
+        hereOn: "This computer keeps the photos",
+        folder: "Folder",
+        allowAccess: "Allow access to the photos folder",
+        notSetUp: "No computer is set up for photos yet.",
+        elsewhere: (label) => `The photos are kept on another computer: ${label}`,
+        repairWarn: "Photos still waiting for the old computer will be lost. Continue?",
+        pairedToast: "This computer now keeps the photos",
+        pairFail: "Could not set up this computer",
+        ownerOnly: "Only the owner can set up the photo computer.",
+        section: "Photos",
+        add: "Add photo",
+        addMany: "Add photos",
+        drop: "or drop photos here",
+        sending: "Sending…",
+        sent: "Sent to the clinic computer ✓ (it appears there when the computer is on)",
+        needPair: "The owner must first set up the clinic computer (Settings → Photos on this computer).",
+        onClinic: (n) => `${n} ${n === 1 ? "photo" : "photos"} on the clinic computer`,
+        waiting: (n) => `${n} waiting to be saved`,
+        none: "No photos yet.",
+        remove: "Delete",
+        removeConfirm: "Delete this photo? The file will be removed from this computer.",
+        close: "Close",
+        saving: "Saving…",
+        savedN: (n) => `${n} ${n === 1 ? "photo" : "photos"} saved to this computer`,
+        notImage: "This file is not a picture",
+        sendFail: "Could not send the photo",
+        tooBig: "The photo is too large",
+        missingFile: "The photo file was not found on this computer",
+        accessBanner: "To save photos, allow access to the photos folder.",
+        reload: "Reload",
+      },
       twoFactor: {
         title: "Two-step sign-in",
         intro: "A second step at sign-in: a code from an authenticator app on your phone. It is on for your account only; until you turn it on, sign-in stays as it is.",
@@ -1810,6 +1921,43 @@ export const dictionaries: Record<Locale, Dict> = {
         tooShort: "Пароль слишком короткий (минимум 10 символов)",
         tooCommon: "Этот пароль слишком легко угадать (распространённый пароль, последовательность или слово вроде medoptic). Выберите другой.",
         wrongCurrent: "Неверный текущий пароль",
+      },
+      photos: {
+        title: "Фото на этом компьютере",
+        intro: "Фото хранятся только в папке на компьютере клиники, а не на сервере. Телефоны отправляют их в зашифрованном виде, а этот компьютер открывает и сохраняет их.",
+        unsupported: "Используйте Chrome или Edge на компьютере клиники",
+        useThis: "Использовать этот компьютер для фото",
+        oneDriveHelp: "Выберите папку внутри OneDrive, чтобы фото сохранялись в резервной копии автоматически.",
+        hereOn: "Этот компьютер хранит фото",
+        folder: "Папка",
+        allowAccess: "Разрешить доступ к папке с фото",
+        notSetUp: "Компьютер для фото ещё не настроен.",
+        elsewhere: (label) => `Фото хранятся на другом компьютере: ${label}`,
+        repairWarn: "Фото, которые ещё ждут прежний компьютер, будут потеряны. Продолжить?",
+        pairedToast: "Теперь этот компьютер хранит фото",
+        pairFail: "Не удалось настроить этот компьютер",
+        ownerOnly: "Настроить компьютер для фото может только владелец.",
+        section: "Фото",
+        add: "Добавить фото",
+        addMany: "Добавить фото",
+        drop: "или перетащите фото сюда",
+        sending: "Отправка…",
+        sent: "Отправлено на компьютер клиники ✓ (появится там, когда компьютер включён)",
+        needPair: "Сначала владелец должен настроить компьютер клиники (Настройки → Фото на этом компьютере).",
+        onClinic: (n) => `Фото на компьютере клиники: ${n}`,
+        waiting: (n) => `Ждут сохранения: ${n}`,
+        none: "Фото пока нет.",
+        remove: "Удалить",
+        removeConfirm: "Удалить это фото? Файл будет удалён с этого компьютера.",
+        close: "Закрыть",
+        saving: "Сохранение…",
+        savedN: (n) => `Фото сохранено на этом компьютере: ${n}`,
+        notImage: "Этот файл не является изображением",
+        sendFail: "Не удалось отправить фото",
+        tooBig: "Фото слишком большое",
+        missingFile: "Файл фото не найден на этом компьютере",
+        accessBanner: "Чтобы сохранять фото, разрешите доступ к папке с фото.",
+        reload: "Обновить",
       },
       twoFactor: {
         title: "Двухэтапный вход",
