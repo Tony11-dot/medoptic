@@ -243,13 +243,16 @@ export function createMemoryKv(now: () => number = Date.now): Kv {
 }
 
 let override: Kv | null = null;
-let local: Kv | null = null;
 let remote: Kv | null = null;
+// Next builds pages and API routes as separate bundles, each with its own copy of this module, so a plain
+// module variable would give the admin page and the API two different "Redis" when none is configured
+// (a session made by the login route was then unknown to the admin pages). One shared object fixes that locally.
+const shared = globalThis as unknown as { __medopticLocalKv?: Kv };
 
 /** The Kv to use: Redis when configured, else a process-local stand-in. */
 export async function kv(): Promise<Kv> {
   if (override) return override;
-  if (!redisConfigured) return (local ??= createMemoryKv());
+  if (!redisConfigured) return (shared.__medopticLocalKv ??= createMemoryKv());
   return (remote ??= upstashKv(await redisClient()));
 }
 
