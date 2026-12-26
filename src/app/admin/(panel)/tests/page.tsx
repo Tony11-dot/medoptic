@@ -11,6 +11,7 @@ import { inputCls, inputClsFull } from "@/components/admin/adminUi";
 import { DateField } from "@/components/ui/DatePicker";
 import { BulkBar, BulkCheckbox, bulkDelete, useBulkSelect } from "@/components/admin/BulkSelect";
 import { cn } from "@/lib/cn";
+import { PatientPhotos } from "@/components/admin/photos/PatientPhotos";
 
 const emptyTable = (): RxTable => ({ od: {}, os: {} });
 const newResult = (): RxResult => ({ id: rid(), table: emptyTable() });
@@ -281,6 +282,8 @@ export default function TestsPage() {
             <DateField value={folder.birthDate ?? ""} onChange={(v) => setF({ birthDate: v })} ariaLabel={t.admin.tests.birthDate} />
           </label>
         </div>
+
+        {folder.id && <PatientPhotos patient={folder} />}
 
         {/* Tests */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2">

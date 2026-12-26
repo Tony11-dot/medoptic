@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { passwordProblem } from "@/lib/passwordRules";
 import { inputClsFull as inputCls } from "@/components/admin/adminUi";
 import { TwoFactorPanel } from "@/components/admin/TwoFactorPanel";
+import { PhotoComputerPanel } from "@/components/admin/photos/PhotoComputerPanel";
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -73,6 +74,7 @@ export default function SettingsPage() {
       </form>
 
       <TwoFactorPanel />
+      <PhotoComputerPanel />
     </AdminShell>
   );
 }

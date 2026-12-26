@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { useI18n } from "@/lib/i18n/LanguageProvider";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { cn } from "@/lib/cn";
+import { PhotoSync } from "@/components/admin/photos/PhotoSync";
 
 const NAV = [
   { href: "/admin", key: "overview", icon: "▦" },
@@ -176,6 +177,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </a>
           </div>
         )}
+        <PhotoSync />
         <main className="flex-1 p-5 md:p-8">{children}</main>
       </div>
     </div>
